@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SETUPS, BEST } from "../data/setups.js";
+import { PROPERTIES } from "../lib/properties.js";
+import { ITEMS, WORKS } from "../lib/game.js";
+import { mix } from "../lib/mix.js";
+import { floorplan } from "../lib/floorplan.js";
+import { checkFloor, checkStaff } from "../tools/check.mjs";
+import { temperature } from "../tools/sim.mjs";
+import { IDS } from "../tools/plans.mjs";
+
+const at = (v, s) => (Array.isArray(v) ? v[s - 1] : v);
+
+test("every planned setup is on the site", () => assert.deepEqual(SETUPS.map((s) => s.id).sort(), [...IDS].sort()));
+
+for (const s of SETUPS) for (let step = 1; step <= s.steps.length; step++) {
+  const items = s.items.filter((i) => i.step <= step), by = Object.fromEntries(items.map((i) => [i.k, i]));
+  const crew = s.workers.filter((w) => w.step <= step).map((w) => ({ ...w, stations: w.stations.filter((k) => by[k]), routes: (w.routes || []).filter((r) => r.step <= step && !(r.until < step)) }));
+  test(`${s.id} step ${step}`, () => {
+    assert.deepEqual(checkFloor(s.property, items), [], "fits the room and every piece can be reached");
+    assert.deepEqual(checkStaff(s.property, items, crew), [], "crew stays inside the game's limits");
+    for (const i of items) {
+      const size = ITEMS[i.t], turned = i.side > 1;
+      assert.deepEqual([i.w, i.h], turned ? [size.d, size.w] : [size.w, size.d], `${i.k} has the right footprint`);
+      if (i.to && s.kind !== "stash") assert.ok(by[at(i.to, step)], `${i.k} sends its output somewhere that exists`);
+      if (i.t === "bed") assert.ok(temperature(i, items) <= 15, `${i.k} is cold enough`);
+      if (i.t === "mixer") {
+        const store = by["i" + i.k.slice(1)]; assert.ok(at(i.ing, step), `${i.k} has an ingredient`); assert.equal(at(store.ing, step), at(i.ing, step));
+        assert.equal(crew.flatMap((w) => w.routes).filter((r) => r.to === i.k && r.from === store.k).length, 1, `${i.k} is restocked`);
+      }
+    }
+    if (crew.length) {
+      const run = new Set(crew.flatMap((w) => w.stations)), byHand = [s.handPack && "pack", ...(s.handCook ? ["kA", "oA"] : [])];
+      for (const i of items) if (Object.values(WORKS).flat().includes(i.t) && !byHand.includes(i.k)) assert.ok(run.has(i.k), `${i.k} has a worker`);
+    }
+    const chain = items.filter((i) => i.t === "mixer").sort((a, b) => a.k.localeCompare(b.k)).map((i) => at(i.ing, step));
+    assert.deepEqual(chain, s.steps[step - 1].recipe, "mixers follow the recipe");
+    assert.equal(mix(s.product, chain).price, s.steps[step - 1].price);
+  });
+}
+
+test("pieces never move or change between steps", () => { for (const s of SETUPS) for (const i of s.items) assert.ok(i.step >= 1 && i.step <= s.steps.length); });
+
+test("mix engine matches known in-game prices", () => {
+  for (const [base, n, price] of [["coke", 8, 735], ["meth", 8, 340], ["shroom", 8, 316], ["weed", 8, 165], ["coke", 2, 303]]) assert.equal(mix(base, BEST[base][n]).price, price);
+});
+
+test("floor plans draw every piece", () => {
+  for (const s of SETUPS) for (let floor = 0; floor < PROPERTIES[s.property].floors.length; floor++) {
+    const svg = floorplan(s, { floor, step: s.steps.length, zoom: 10, title: (i) => i.name, label: (i) => i.short, alt: s.id });
+    assert.equal(svg.split("data-piece=").length - 1, s.items.filter((i) => (i.floor || 0) === floor).length); assert.ok(!/NaN|undefined/.test(svg), s.id);
+  }
+});

@@ -1,0 +1,10 @@
+{
+  "name": "scl",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "solve": "node tools/solve.mjs",
+    "build": "node tools/build.mjs"
+  }
+}
