@@ -54,6 +54,8 @@ node --test
 
 A row such as `"2,1 down: d1 d2 1 p1"` starts at column 2, row 1 and faces down. The number is an empty tile.
 
+`tests/layouts.json` has a code for every published layout, so no piece can move by accident. If you change one on purpose, the test prints the new code to put there.
+
 To view the site locally, run `python -m http.server 8765` in this folder and open `http://localhost:8765`.
 
 ## The admin page

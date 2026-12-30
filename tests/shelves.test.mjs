@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SETUPS } from "../data/setups.js";
 import { ITEMS, LIGHT, SUPPLIES, GOODS, SHOPS, JAR, buyable, rankValue, stackOf } from "../lib/game.js";
 import { INGREDIENTS } from "../lib/mix.js";
-import { shelves, byHand, shopping, takers, bringers, bigger, goods, sold } from "../lib/shelves.js";
+import { shelves, byHand, shopping, takers, bringers, bigger, fitted, goods, sold } from "../lib/shelves.js";
 import { tagSpots, TAG } from "../lib/floorplan.js";
 
 const each = (run) => { for (const s of SETUPS) for (let step = 1; step <= s.steps.length; step++) run(s, step, `${s.id} step ${step}`, s.steps[step - 1]); };
@@ -83,6 +83,13 @@ test("an upgrade fits the same tiles and lasts at least as long", () => each((s,
     const b = bigger(x); assert.equal(!!b, !!ITEMS[x.t].swap && Number.isFinite(x.days), `${name} ${x.k}`); if (!b) continue;
     assert.deepEqual([ITEMS[b.t].w, ITEMS[b.t].d], [ITEMS[x.t].w, ITEMS[x.t].d]); assert.ok(b.days >= x.days - 1e-9, `${name} ${x.k}`);
     if (x.rows.length === 1) near(b.days, (ITEMS[b.t].slots * x.rows[0].stack) / x.rows[0].day, `${name} ${x.k}`);
+  }
+}));
+
+test("a smaller piece never lasts longer", () => each((s, step, name) => {
+  for (const x of shelves(s, step)) for (const t of ["srack", "mrack", "rack", "lcloset", "closet"]) {
+    const on = fitted(x, t); if (!Number.isFinite(x.days)) continue;
+    if (on.rows.at(-1).to <= ITEMS[t].slots) assert.ok(ITEMS[t].slots >= ITEMS[x.t].slots ? on.days >= x.days - 1e-9 : on.days <= x.days + 1e-9, `${name} ${x.k} on ${t}`);
   }
 }));
 

@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { SETUPS, BEST } from "../data/setups.js";
 import { PROPERTIES } from "../lib/properties.js";
 import { ITEMS, WORKS } from "../lib/game.js";
@@ -50,7 +52,16 @@ test("full crews fill every worker slot and finish in the brick press", () => {
   }
 });
 
-test("pieces never move or change between steps", () => { for (const s of SETUPS) for (const i of s.items) assert.ok(i.step >= 1 && i.step <= s.steps.length); });
+test("every piece belongs to a step", () => { for (const s of SETUPS) for (const i of s.items) assert.ok(i.step >= 1 && i.step <= s.steps.length, `${s.id} ${i.k}`); });
+
+// People have built these rooms, and their ticks are saved under each piece's key. A layout may only change on purpose.
+test("no published layout changes by accident", () => {
+  const kept = JSON.parse(fs.readFileSync(new URL("layouts.json", import.meta.url), "utf8")), sorted = (rows) => rows.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  for (const s of SETUPS) {
+    const code = createHash("sha256").update(JSON.stringify([sorted(s.items.map((i) => [i.k, i.t, i.floor || 0, i.x, i.y, i.w, i.h, i.side, i.step])), sorted(s.workers.map((w) => [w.id, w.role, w.step]))])).digest("hex").slice(0, 12);
+    assert.equal(code, kept[s.id], `${s.id}: a piece or worker moved, turned, or changed its type, step or key. If you meant that, put ${code} in tests/layouts.json`);
+  }
+});
 
 test("mix engine matches known in-game prices", () => {
   for (const [base, n, price] of [["coke", 8, 735], ["meth", 8, 340], ["shroom", 8, 316], ["weed", 8, 165], ["coke", 2, 303]]) assert.equal(mix(base, BEST[base][n]).price, price);

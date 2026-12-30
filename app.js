@@ -2,7 +2,7 @@ import { PROPERTIES } from "./lib/properties.js";
 import { ITEMS, ROLES, PRODUCTS, SUPPLIES, GOODS, SHOPS, JAR, LIGHT, rankValue, stackOf } from "./lib/game.js";
 import { mix, INGREDIENTS } from "./lib/mix.js";
 import { floorplan, thumb } from "./lib/floorplan.js";
-import { shelves, byHand, shopping, takers, bringers, bigger, lastsOn, goods } from "./lib/shelves.js";
+import { shelves, byHand, shopping, takers, bringers, bigger, fitted, goods } from "./lib/shelves.js";
 import { SETUPS, BEST } from "./data/setups.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
@@ -112,21 +112,32 @@ const upgrade = (name) => { const [better, g] = Object.entries(GOODS).find(([, g
 // Shelves that a worker also fills. Your own slots need a filter there.
 const shared = (x, s) => x.rows.some((r) => r.mine) && x.rows.some((r) => !r.mine) && bringers(s, st.step, x.k).some((b) => b.w);
 
+// A room that ends in a brick press fills jars until you can buy one. How many a day, or 0 once you can.
+const jarsNow = (s) => (stepOf(s).brick && ahead(ITEMS.press.rank, s) ? stepOf(s).units / JAR.size : 0);
+// What to use until closets unlock. That's before the brick press does, so the finished shelf still fills with jars.
+// Whatever pointed at the old piece has to be set again after a swap.
+function standIn(x, list, s) {
+  const on = fitted(x, "rack"), [r] = on.rows, one = list.length === 1, t = takers(s, st.step, x.k);
+  const holds = x.holds === "finished" ? `holds ${r.full} jars, about ${lasting((r.full * JAR.size) / stepOf(s).units)} of work` : `lasts ${lasting(on.days)}${list.some((y) => every(fitted(y, "rack").days) !== every(on.days)) ? " in the busiest one" : ""}`;
+  const split = on.rows.length > 1 ? ` Use ${join(on.rows.map((y) => `${slotName(y)} for ${y.name}`))}, with filters to match.` : "";
+  const swap = x.holds === "finished" ? "set that as the packaging station's destination" : x.holds === "supplies" ? `set that as the supplies of ${one ? crewText(t.map((y) => y.w), s) : "its botanists"} and the destination of ${one ? stationText(bringers(s, st.step, x.k).flatMap((b) => b.from)) : "its spawn station"}, then set its filters` : "set its routes again";
+  return `<p class="small soft">No closets yet? They unlock at ${ITEMS.closet.rank}. Until then a ${ITEMS.rack.name} (${usd(ITEMS.rack.price)}) fits the same spot and ${holds}.${split} When you swap ${one ? "it" : "one"} for a closet, ${swap}.</p>`;
+}
+
 // How to fill one or more shelves that hold the same things in the same slots.
 function fillGuide(list, s) {
-  const x = list[0], t = ITEMS[x.t], mine = x.rows.filter((r) => r.mine), low = list.reduce((a, b) => (b.days < a.days ? b : a)), stash = x.holds === "stash";
-  // A closet unlocks later than some of the steps that use it.
-  const wait = x.t === "closet" && ahead(t.rank, s) ? `<p class="small soft">No closets yet? They unlock at ${t.rank}. Until then a ${ITEMS.rack.name} (${usd(ITEMS.rack.price)}) fits the same spot and ${mine.length ? "lasts" : "holds"} ${lasting(lastsOn(x.rows[0], "rack"))}${mine.length ? "" : " of work"}. Set its routes again when you swap it.</p>` : "";
-  if (!mine.length) { const [r] = x.rows, days = r.full / r.day; return `<p>Leave it empty. ${x.holds === "finished" ? `It holds ${r.full} ${r.name.toLowerCase()}, about ${lasting(days)} of work. Empty it before it's full${s.hand || s.handPack ? "" : ", or the line stops"}.` : "A handler clears it all day."}</p>${wait}`; }
+  const x = list[0], t = ITEMS[x.t], mine = x.rows.filter((r) => r.mine), low = list.reduce((a, b) => (b.days < a.days ? b : a)), stash = x.holds === "stash", jars = jarsNow(s);
+  const wait = x.t === "closet" && ahead(t.rank, s) ? standIn(low, list, s) : "", daily = (y, n) => y.rows[n].day || (y.holds === "jars" ? jars : 0);
+  if (!mine.length) { const [r] = x.rows, days = r.full / r.day; return `<p>Leave it empty. ${x.holds === "finished" ? `It holds ${r.full} ${r.name.toLowerCase()}, about ${lasting(days)} of work.${jars ? ` Until you have the brick press it's ${r.full} jars, about ${lasting(r.full / jars)}.` : ""} Empty it before it's full${s.hand || s.handPack ? "" : ", or the line stops"}.` : "A handler clears it all day."}</p>${wait}`; }
   const a = (f) => { const n = list.map((y) => Math.ceil(f(y) - 1e-9)), lo = Math.min(...n), hi = Math.max(...n); return lo === hi ? hi : `${lo}–${hi}`; };
   const noun = t.slots ? (t.name.includes("Closet") ? "closet" : "rack") : "stack", swap = low.days < 1.2 && bigger(low);
   let html = t.slots ? `<div class="slots" style="--cols:${t.cols}" aria-hidden="true">${x.rows.map((r, n) => `<i${r.mine ? "" : ' class="in"'} style="${tint(x, n)}">${r.mine ? r.stack : ""}</i>`.repeat(r.slots)).join("")}${'<i class="none"></i>'.repeat(x.spare)}</div>` : "";
   html += `<table class="fill"><thead><tr><th>Item</th><th class="r">Slots</th><th class="r">${stash ? "Holds" : "Put in"}</th>${stash ? "" : '<th class="r">A day</th>'}</tr></thead><tbody>${x.rows.map((r, n) => {
     const same = list.every((y) => y.rows[n].name === r.name), from = r.mine ? `${goods(r.name).shop}${upgrade(r.name)}` : `${s.hand ? "You bring it" : "Your workers bring it"} from the ${x.holds === "leaf" ? "drying racks" : "spawn station"}`;
-    return `<tr><td><i class="dot" style="${tint(x, n)}"></i>${same ? esc(r.name) : "One ingredient"}<small>${esc(from)}</small></td><td class="r num">${t.slots ? slotSpan(r) : "Fuel"}</td><td class="r num">${r.mine ? r.full : "—"}</td>${stash ? "" : `<td class="r num">${r.day ? a((y) => y.rows[n].day) : "—"}</td>`}</tr>`;
+    return `<tr><td><i class="dot" style="${tint(x, n)}"></i>${same ? esc(r.name) : "One ingredient"}<small>${esc(from)}</small></td><td class="r num">${t.slots ? slotSpan(r) : "Fuel"}</td><td class="r num">${r.mine ? r.full : "—"}</td>${stash ? "" : `<td class="r num">${daily(x, n) ? a((y) => daily(y, n)) : "—"}</td>`}</tr>`;
   }).join("")}</tbody></table>`;
   if (Number.isFinite(low.days)) html += `<p><strong>Refill ${every(low.days)}.</strong> ${list.some((y) => every(y.days) !== every(low.days)) ? "The busiest one" : `A full ${noun}`} lasts ${lasting(low.days)}.</p>`;
-  else if (x.holds === "jars") html += ahead(ITEMS.press.rank, s) ? `<p><strong>Skip this one once you have the brick press (${ITEMS.press.rank}).</strong> Until then, send the last mixer to the packaging station. It fills about ${Math.ceil(stepOf(s).units / JAR.size)} jars a day.${takers(s, st.step, x.k).some((y) => y.w) ? "" : " No handler has a route left for them, so carry them over yourself."}</p>` : "<p><strong>You can skip this one.</strong> Bricks need no jars, so only stock it if you sell jars too.</p>";
+  else if (x.holds === "jars") html += jars ? `<p><strong>Skip this one once you have the brick press (${ITEMS.press.rank}).</strong> Until then, send the last mixer to the packaging station. It fills about ${Math.ceil(jars)} jars a day, so a full rack lasts ${lasting(x.rows[0].full / jars)}.${takers(s, st.step, x.k).some((y) => y.w) ? "" : " No handler has a route left for them, so carry them over yourself."}</p>` : "<p><strong>You can skip this one.</strong> Bricks need no jars, so only stock it if you sell jars too.</p>";
   if (shared(x, s)) html += `<p class="small"><strong>Slot filter:</strong> whitelist ${join(mine.map((r) => `${slotName(r)} for ${r.name}`))}, so ${x.holds === "leaf" ? "leaves" : "spawn"} can't take ${mine.reduce((a, r) => a + r.slots, 0) > 1 ? "them" : "it"}.</p>`;
   if (swap && swap.days > low.days * 1.2) html += `<p class="small soft">Optional: a ${ITEMS[swap.t].name} (${usd(ITEMS[swap.t].price)}, ${ITEMS[swap.t].rank}) fits the same spot and lasts ${lasting(swap.days)}. Set its routes again when you swap it.</p>`;
   return html + wait;
@@ -136,11 +147,14 @@ const STOCK = { supplies: "Growing supplies", spawn: "Spawn supplies", chem: "Ch
 function shelvesTab(s) {
   const all = [...stock(s), ...byHand(s, st.step)], stash = kindOf(s) === "stash", mine = all.filter((x) => x.rows.some((r) => r.mine)), theirs = all.filter((x) => !mine.includes(x)), groups = {}, rounds = {};
   for (const x of mine) (groups[[x.holds, x.t, ...(x.holds === "ing" ? [] : x.rows.map((r) => r.name + r.slots))]] ||= []).push(x);
-  for (const x of mine) if (Number.isFinite(x.days)) (rounds[every(x.days)] ||= []).push(x);
+  for (const x of mine) { const days = x.holds === "jars" && jarsNow(s) ? x.rows[0].full / jarsNow(s) : x.days; if (Number.isFinite(days)) (rounds[every(days)] ||= { days, list: [] }).list.push(x); }
+  const racks = {}; // until closets unlock, racks stand in their place and run out sooner
+  if (ahead(ITEMS.closet.rank, s)) for (const x of mine.filter((y) => y.t === "closet")) { const { days } = fitted(x, "rack"); (racks[every(days)] ||= { days, list: [] }).list.push(x.n); }
+  const soonest = (o) => Object.entries(o).sort((a, b) => a[1].days - b[1].days), sooner = soonest(racks).map(([when, { list }]) => `${when} for ${list.length > 1 ? "shelves" : "shelf"} ${ranges(list)}`);
   const place = (x) => { const i = item(x.k), before = x.holds === "ing" && i.step < st.step && pick(i.ing, st.step - 1); return `<li>${x.n ? shelfNo(x) : `<span class="n">${esc(mark(i))}</span>`}<div>${link(x.k)}<div class="to">${where(i)}. ${uses(x, s)}${before && before !== pick(i.ing) ? ` <strong>It held ${before} at the ${stepName(s, st.step - 2)} step, so empty it first.</strong>` : ""}</div></div></li>`; };
   const head = (title, list) => { const n = list.map((x) => x.n).filter(Boolean), t = ITEMS[list[0].t]; return `<div class="cap"><h3>${title}</h3>${stash ? shelfNo(list[0]) : n.length ? `<span class="no">${n.length > 2 ? `${n[0]}–${n.at(-1)}` : n.join(", ")}</span>` : ""}${t.slots ? `<p class="small soft">${list.length > 1 ? `${list.length} × ` : ""}${t.name}, ${t.slots} slots${list.length > 1 ? " each" : stash ? `. ${where(item(list[0].k))}` : ""}</p>` : ""}</div>`; };
   const striped = all.some((x) => x.rows.some((r) => !r.mine) && x.rows.some((r) => r.mine)), spare = mine.some((x) => x.spare), picture = striped ? ` ${s.hand ? "Keep the striped slots for what you make here." : "Leave the striped slots empty, your workers fill them."}${spare ? " Dashed slots are spare." : ""}` : spare ? " Dashed slots are spare." : "";
-  let html = `<div class="card stack"><h2>${stash ? "What to keep in each closet" : "What goes on every shelf"}</h2><p class="small soft">The yellow numbers match the plan. Count slots from left to right, top row first.${picture}${stash ? " This split covers weed, shrooms and cocaine. If you run meth, keep acid, phosphorus and pseudo in place of what you don't use. If you fill jars here, use two of the jar slots for empty ones." : " Fill every shelf once before the first day, then follow the refill round."}</p>${stash ? "" : `<h3>Refill round</h3><dl class="round">${Object.entries(rounds).sort((a, b) => a[1][0].days - b[1][0].days).map(([when, list]) => `<div><dt>${capital(when)}</dt><dd>${list.filter((x) => x.n).map(shelfNo).join("")}${list.some((x) => !x.n) ? `<span>Gasoline in ${stationText(list.filter((x) => !x.n).map((x) => x.k))}</span>` : ""}</dd></div>`).join("")}</dl>`}</div>`;
+  let html = `<div class="card stack"><h2>${stash ? "What to keep in each closet" : "What goes on every shelf"}</h2><p class="small soft">The yellow numbers match the plan. Count slots from left to right, top row first.${picture}${stash ? " This split covers weed, shrooms and cocaine. If you run meth, keep acid, phosphorus and pseudo in place of what you don't use. If you fill jars here, use two of the jar slots for empty ones." : " Fill every shelf once before the first day, then follow the refill round."}</p>${stash ? "" : `<h3>Refill round</h3><dl class="round">${soonest(rounds).map(([when, { list }]) => `<div><dt>${capital(when)}</dt><dd>${list.filter((x) => x.n).map(shelfNo).join("")}${list.some((x) => !x.n) ? `<span>Gasoline in ${stationText(list.filter((x) => !x.n).map((x) => x.k))}</span>` : ""}${jarsNow(s) ? list.filter((x) => x.holds === "jars").map((x) => `<span class="small soft">${x.n} only until you have the brick press</span>`).join("") : ""}</dd></div>`).join("")}</dl>${sooner.length ? `<p class="small"><strong>No closets yet?</strong> With racks in their place it's ${join(sooner)}.</p>` : ""}`}</div>`;
   for (const list of Object.values(groups)) html += `<div class="card stack">${head(stash ? item(list[0].k).name : STOCK[list[0].holds] + (list[0].holds === "station" && list.length > 1 ? "s" : ""), list)}${stash ? `<p>${esc(item(list[0].k).note)}</p>` : ""}${fillGuide(list, s)}${stash ? "" : `<ul class="set">${list.map(place).join("")}</ul>`}</div>`;
   if (theirs.length) html += `<div class="card stack"><div><h3>${s.hand || s.handPack ? "Filled as you go" : "Filled by your workers"}</h3><p class="small soft">You don't stock these.</p></div>${theirs.map((x) => `<div class="cap"><h4>${shelfNo(x)} ${link(x.k)}</h4><p class="small soft">${where(item(x.k))}. ${uses(x, s)}</p>${fillGuide([x], s)}</div>`).join("")}</div>`;
   if (stash) return html + `<div class="card stack"><h3>Also in the room</h3><ul class="list">${here(s).filter((i) => i.note && !i.keep).map((i) => `<li>${link(i.k)}: ${esc(i.note)}</li>`).join("")}</ul></div>`;
@@ -229,14 +243,14 @@ function workerCard(w, s) {
   const role = ROLES[w.role], open = st.worker === w.id, q = stepOf(s), busy = q.busy[w.id] ?? 0, stations = w.stations.filter((k) => item(k).step <= st.step), rs = routes(w);
   const kinds = {}; for (const k of stations) { const n = ITEMS[item(k).t].name; kinds[n] = (kinds[n] || 0) + 1; }
   const brief = Object.entries(kinds).map(([n, c]) => plural(c, n, n.replace(/y$/, "ie") + "s")).concat(rs.length ? plural(rs.length, "route") : []).join(", ");
-  const later = w.step > st.step;
+  const later = w.step > st.step, noPress = ahead(ITEMS.press.rank, s);
   let body = "";
   if (open) {
     const done = (placed[s.id] || []).includes("w_" + w.id), lk = item("lk_" + w.id);
     body = `<div class="clip"><div><h4>1. Hire and pay</h4><p>${usd(role.fee)} hiring fee plus $100 for each worker you've already hired, in any room. Put ${usd(role.pay)} a day in ${link(lk.k, "their locker")} <span class="soft">(${where(lk).toLowerCase()})</span>.</p></div>`;
     let n = 2;
-    if (w.supplies) body += `<div><h4>${n++}. Set the supplies</h4><p>${link(w.supplies)}<br><span class="soft">${esc(capital(contents(stock(s).find((x) => x.k === w.supplies))))}.</span></p></div>`;
-    if (stations.length) body += `<div><h4>${n++}. Assign ${plural(stations.length, "station")} <span class="soft">· limit ${role.stations}</span></h4><ul class="set${stations.some((k) => mark(item(k))) ? "" : " bare"}">${stations.map((k) => { const i = item(k), to = pick(i.to), extra = i.t === "chem" ? "Recipe: Liquid Meth. " : i.t === "mixer" ? `${pick(i.ing)}. ` : ""; return `<li><span class="n">${esc(mark(i))}</span><div>${link(k)}<div class="to">${extra}${to ? `Destination: ${esc(nameOf(item(to)))}` : ""}</div></div></li>`; }).join("")}</ul>${knobs(stations) ? `<p class="small" style="margin-top:8px">${knobs(stations)}</p>` : ""}</div>`;
+    if (w.supplies) { const x = stock(s).find((y) => y.k === w.supplies); body += `<div><h4>${n++}. Set the supplies</h4><p>${link(w.supplies)}<br><span class="soft">${esc(capital(contents(x)))}.${x.t === "closet" && ahead(ITEMS.closet.rank, s) ? ` No closets yet? In a rack it's ${esc(contents(fitted(x, "rack")))}.` : ""}</span></p></div>`; }
+    if (stations.length) body += `<div><h4>${n++}. Assign ${plural(stations.length, "station")} <span class="soft">· limit ${role.stations}</span></h4><ul class="set${stations.some((k) => mark(item(k))) ? "" : " bare"}">${stations.map((k) => { const i = item(k), to = pick(i.to), extra = i.t === "chem" ? "Recipe: Liquid Meth. " : i.t === "mixer" ? `${pick(i.ing)}. ` : ""; return `<li><span class="n">${esc(mark(i))}</span><div>${link(k)}<div class="to">${extra}${to ? `Destination: ${esc(nameOf(item(to)))}${to === "press" && noPress ? ` (the packaging station until ${ITEMS.press.rank})` : ""}` : ""}${i.t === "press" && noPress ? `. Assign it once you can buy it at ${ITEMS.press.rank}` : ""}</div></div></li>`; }).join("")}</ul>${knobs(stations) ? `<p class="small" style="margin-top:8px">${knobs(stations)}</p>` : ""}</div>`;
     if (rs.length) body += `<div><h4>${n++}. Add ${plural(rs.length, "route")}${rs.length > 1 ? " in this order" : ""} <span class="soft">· limit ${role.routes}</span></h4><ul class="set">${rs.map((r, x) => `<li><span class="n">${x + 1}</span><div>${link(r.from)} <span class="soft">to</span> ${link(r.to)}</div></li>`).join("")}</ul>${rs.length > 1 ? '<p class="small soft">Handlers try the top route first. The numbers on the plan match this list.</p>' : ""}</div>`;
     body += `<label class="check"><input type="checkbox" data-done="w_${w.id}"${done ? " checked" : ""}> ${esc(workerName(w))} is set up</label><button type="button" class="quiet show" data-act="show">Show on plan</button></div>`;
   }
@@ -297,7 +311,11 @@ function changes(s) {
     if (r.name !== was.name) rows.push(`${link(x.k)}: take the ${was.name} out of ${slotName(r)} and put ${r.name} in. Change that filter on ${stationText(takers(s, step - 1, x.k).flatMap((t) => t.to))} to ${r.name} too, or they run dry.`);
     else if (more > 0 && shared(x, s)) rows.push(`${link(x.k)}: ${r.name} now takes ${slotName(r)}. Take the ${x.holds === "leaf" ? "leaves" : "spawn"} out of ${slotName({ from: was.to + 1, slots: more })}, whitelist ${more > 1 ? "them" : "it"} for ${r.name} and fill ${more > 1 ? "them" : "it"}.`);
   });
-  for (const i of old) if (i.holds === "ing") { const now = pick(i.ing), was = pick(i.ing, step - 1); if (now && was && now !== was) rows.push(`${link(i.k)} (${where(i).toLowerCase()}): take the ${was} out and fill it with ${now}.`); }
+  for (const i of old) if (i.holds === "ing") { const now = pick(i.ing), was = pick(i.ing, step - 1); if (now && was && now !== was) rows.push(`${link(i.k)} (${where(i).toLowerCase()}): take the ${was} out and fill it with ${now}. Take the ${was} out of ${stationText(takers(s, step - 1, i.k).flatMap((t) => t.to))} too.`); }
+  // A slot only takes more of what's already in it, so product made with the old recipe would block the new mix.
+  const line = (n) => s.items.filter((i) => i.t === "mixer" && i.step <= n).sort((a, b) => a.k.localeCompare(b.k)), arrives = (i, n) => (i.t === "mixer" ? line(n).slice(0, line(n).indexOf(i)) : line(n)).map((m) => pick(m.ing, n)).join();
+  const stale = old.filter((i) => ["mixer", "pack", "press"].includes(i.t) && arrives(i, step - 1) !== arrives(i, step)).map((i) => i.k);
+  if (stale.length) rows.push(`Take leftover product out of ${stationText(stale)}, or the new mix can't go in.`);
   for (const w of s.workers.filter((x) => x.step < step)) {
     const more = w.stations.filter((k) => item(k).step === step), was = routes(w, step - 1), now = routes(w), gone = was.filter((r) => r.until < step), fresh = now.filter((r) => r.step === step), name = crewText([w.id], s);
     if (more.length) rows.push(`Assign ${stationText(more)} to ${name}${more.includes("press") ? soon : ""}.`);
@@ -309,6 +327,8 @@ function changes(s) {
     }
     if (soon && gone.some((r) => r.from === "jars")) rows.push(`Carry jars to ${link("pack")} yourself until you have the brick press. ${capital(name)} has no route left for them.`);
   }
+  const lit = old.filter((i) => ["pot", "air"].includes(i.t)).map((i) => i.k), before = rankValue(s.steps[step - 2].rank) < rankValue(LIGHT.rank) && !ahead(LIGHT.rank, s);
+  if (lit.length && before) rows.push(`Swap the ${LIGHT.before}s over ${stationText(lit)} for full spectrum ones (${usd(LIGHT.price)} each) if you haven't yet.`);
   const moved = shelf.some((x) => x.n !== had[x.k].n);
   return rows.length ? `<div class="card stack"><div><h3>Change these settings</h3><p class="small soft">Only if you already run the ${stepName(s, step - 2)} step. No piece moves${moved ? ", but some shelves get a new number on the plan" : ""}.</p></div><ul class="list">${rows.map((r) => `<li>${r}</li>`).join("")}</ul></div>` : "";
 }
@@ -329,10 +349,12 @@ export function gearList(s, items = here(s)) {
 }
 // Gear that unlocks after the rank of this step, and what to use until then.
 function early(s) {
-  const has = (...t) => here(s).some((i) => t.includes(i.t)), jars = Math.ceil(stepOf(s).units / JAR.size), out = [];
+  const has = (...t) => here(s).some((i) => t.includes(i.t)), jars = Math.ceil(stepOf(s).units / JAR.size), out = [], less = {}; // less: how much less a rack takes than the closet
+  for (const x of stock(s).filter((y) => y.t === "closet")) fitted(x, "rack").rows.forEach((r, n) => { if (r.mine) less[r.name] = (less[r.name] || 0) + x.rows[n].full - r.full; });
+  const forRacks = shopping(s, st.step).filter((o) => less[o.name]).map((o) => `${o.fill - less[o.name]} ${o.name}`);
   if (has("pot", "air") && ahead(LIGHT.rank, s)) out.push([LIGHT, `hang an ${LIGHT.before} (${usd(LIGHT.cheap)}) on the same rack. Plants grow about 10% slower.`]);
-  if (has("closet") && ahead(ITEMS.closet.rank, s)) out.push([ITEMS.closet, `put a ${ITEMS.rack.name} (${usd(ITEMS.rack.price)}) in the same spot. It has ${ITEMS.rack.slots} slots instead of ${ITEMS.closet.slots}, so you visit it more often. Set its routes again when you swap it.`]);
-  if (has("press") && ahead(ITEMS.press.rank, s)) out.push([ITEMS.press, jars ? `send the last mixer to the packaging station and buy about ${jars} jars a day.` : "fill jars."]);
+  if (has("closet") && ahead(ITEMS.closet.rank, s)) out.push([ITEMS.closet, `put a ${ITEMS.rack.name} (${usd(ITEMS.rack.price)}) in the same spot. It has ${ITEMS.rack.slots} slots instead of ${ITEMS.closet.slots}, so you visit it more often. The Shelves tab says how to fill it and what to set again when you swap it.${forRacks.length ? ` The Fill all column is for closets. For racks, buy ${join(forRacks)} instead.` : ""}`]);
+  if (has("press") && ahead(ITEMS.press.rank, s)) out.push([ITEMS.press, jars ? `send the last mixer to the packaging station. That takes about ${jars} jars a day (${usd(jars * GOODS.Jar.price)}) on top of the supplies above, and ${stock(s).find((x) => x.holds === "jars").rows[0].full} to fill the rack.` : "fill jars."]);
   return out.length ? `<div><h3>Not unlocked yet?</h3><ul class="list small" style="margin-top:6px">${out.map(([t, text]) => `<li><strong>${t.name}</strong> unlocks at ${t.rank}. Until then, ${text}</li>`).join("")}</ul></div>` : "";
 }
 function suppliesCard(s) {
@@ -379,7 +401,7 @@ export function drawSide() {
   for (const b of side.querySelectorAll("[role=tab]")) { const on = b.dataset.tab === st.tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
   $("[data-act=shelves]").setAttribute("aria-pressed", st.tab === "shelves"); $("[data-act=flow]")?.setAttribute("aria-pressed", st.flow);
 }
-function openTab(t) { st.tab = t; if (NUMBERED.includes(t)) st.worker = null; if (t === "shelves") st.flow = false; refresh(); }
+function openTab(t) { st.tab = t; if (t !== "workers") st.worker = null; if (t === "shelves") st.flow = false; refresh(); }
 
 function drawSetup() {
   const s = setup(), p = PROPERTIES[s.property], kinds = ORDER.map((k) => byId[`${s.property}-${k}`]).filter(Boolean);
@@ -400,7 +422,7 @@ function drawSetup() {
 /* ---------- compare page ---------- */
 export const ROAD = [
   ["Your first hires", "Hoodlum V", "Weed needs the least gear, and two workers run the whole room.", [["storage-unit-weed", 1], ["bungalow-weed", 1], ["barn-weed", 1]]],
-  ["First cooks", "Peddler III", "Meth needs no growing, so chemists do almost everything. Turn the storage unit into a mix line for the weed you grow in the other rooms.", [["bungalow-meth", 1], ["barn-meth", 1], ["storage-unit-line", 1]]],
+  ["First cooks", "Peddler III", "Meth needs no growing, so chemists do almost everything. Turn the storage unit into a mix line and keep the barn on weed for it. Remove the barn handler's route from the plain weed rack to the packaging station, then carry that weed over every day.", [["bungalow-meth", 1], ["barn-weed", 1], ["storage-unit-line", 1]]],
   ["Eight mixers", "Hustler III", "The full mix chain is where the money is. Fill the barn first, then the bungalow, and send unpacked weed from the sweatshop to the mix line.", [["barn-shroom", 3], ["bungalow-meth", 3], ["sweatshop-weed", 1], ["storage-unit-line", 1]]],
   ["Everything unlocked", "Enforcer I", "Cocaine in the two rooms that make the most of it, then a different product in each of the others, since customers don't all like the same one.", [["docks-warehouse-coke", 3], ["barn-coke", 3], ["manor-shroom", 3], ["bungalow-meth", 3], ["sweatshop-weed", 1], ["storage-unit-line", 1]]],
 ];
@@ -442,13 +464,14 @@ function drawMixes() {
 /* ---------- routing and events ---------- */
 export const PAGES = { compare: drawCompare, supplies: drawSupplies, mixes: drawMixes };
 function read() {
-  const h = decodeURIComponent(location.hash.slice(1)), before = st.page + st.id;
+  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch { /* a stray % in the address */ }
+  const before = st.page + st.id, has = (list, k) => !!list && Object.hasOwn(list, k);
   st.piece = st.worker = null; st.zoom = 0;
-  if (PAGES[h] || extra.pages?.[h]) st.page = h;
+  if (has(PAGES, h) || has(extra.pages, h)) st.page = h;
   else {
     st.page = "setup";
     // Links from the old site look like barn-coke-3.
-    const m = h.match(/^(.*?)(?:[-/](\d))?$/), id = m && byId[m[1]] ? m[1] : "barn-coke", same = id === st.id && before.startsWith("setup");
+    const m = h.match(/^(.*?)(?:[-/](\d))?$/), id = m && has(byId, m[1]) ? m[1] : "barn-coke", same = id === st.id && before.startsWith("setup");
     st.id = id; const n = byId[id].steps.length; st.step = m?.[2] ? Math.min(n, Math.max(1, +m[2])) : same ? Math.min(st.step, n) : n;
   }
   draw();
@@ -458,17 +481,18 @@ function draw() {
   ({ setup: drawSetup, ...PAGES, ...extra.pages })[st.page]();
 }
 function refresh() { drawPlan(); drawSide(); }
-function redraw(keep) { draw(); const el = keep && $(keep); if (el) el.focus({ preventScroll: true }); }
+function redraw(keep) { draw(); ($(keep) || main).focus({ preventScroll: true }); }
 function choosePiece(k) {
   st.piece = st.piece === k ? null : k;
   refresh(); if (st.piece && innerWidth > 1080) reveal();
   if (st.piece && innerWidth <= 1080) $("#detail").scrollIntoView({ block: "nearest" });
 }
 // Closes the open piece or worker. If that removes the button you were on, focus goes back to where you opened it from.
+let opener = 0; // which of the piece's buttons that was
 function closeCard() {
-  const had = document.activeElement, back = st.piece ? `#panel [data-piece="${st.piece}"]` : `.who[data-worker="${st.worker}"]`;
+  const had = document.activeElement, back = st.piece ? `#panel [data-piece="${st.piece}"]` : `.who[data-worker="${st.worker}"]`, n = st.piece ? opener : 0;
   if (st.piece) st.piece = null; else st.worker = null;
-  refresh(); if (!had.isConnected) ($(back) || $("#tab-" + st.tab))?.focus({ preventScroll: true });
+  refresh(); if (!had.isConnected) (document.querySelectorAll(back)[n] || $(back) || $("#tab-" + st.tab))?.focus({ preventScroll: true });
 }
 // Scrolls the plan, not the page, until the selected piece shows.
 function reveal() {
@@ -485,7 +509,7 @@ function listen() {
     const d = b.dataset;
     if (d.piece) { // a shelf can have several buttons, so keep the focus on the one that was pressed
       const same = () => [...document.querySelectorAll(`#panel [data-piece="${d.piece}"]`)], n = same().indexOf(b), fromList = b.tagName === "BUTTON";
-      choosePiece(d.piece); if (fromList) (same()[n] || same()[0] || $("#detail .x"))?.focus({ preventScroll: true });
+      opener = Math.max(0, n); choosePiece(d.piece); if (fromList) (same()[n] || same()[0] || $("#detail .x"))?.focus({ preventScroll: true });
     }
     else if (d.worker) { const inCard = b.closest("#detail"); st.piece = null; st.worker = st.worker === d.worker && !inCard ? null : d.worker; st.tab = "workers"; refresh(); $(`.who[data-worker="${d.worker}"]`)?.focus({ preventScroll: !inCard }); }
     else if (d.tab) openTab(d.tab);
@@ -493,8 +517,8 @@ function listen() {
     else if (d.sort) { st.desc = st.sort === d.sort ? !st.desc : d.sort !== "name" && d.sort !== "rank" && d.sort !== "cost"; st.sort = d.sort; redraw(`[data-sort="${d.sort}"]`); }
     else if (d.base) { st.base = d.base; redraw(`[data-base="${d.base}"]`); }
     else if (d.best) { st.recipe = [...BEST[st.base][d.best]]; redraw(`[data-best="${d.best}"]`); }
-    else if (d.add) { st.recipe.push(d.add); redraw(`[data-add="${d.add}"]`); say(`${d.add} added. ${usd(mix(st.base, st.recipe).price)} each.`); }
-    else if (d.drop) { st.recipe.splice(+d.drop, 1); redraw(`[data-drop="${Math.min(+d.drop, st.recipe.length - 1)}"]`); }
+    else if (d.add) { st.recipe.push(d.add); redraw(st.recipe.length < 12 ? `[data-add="${d.add}"]` : "#main"); say(`${d.add} added. ${usd(mix(st.base, st.recipe).price)} each.`); }
+    else if (d.drop) { st.recipe.splice(+d.drop, 1); redraw(st.recipe.length ? `[data-drop="${Math.min(+d.drop, st.recipe.length - 1)}"]` : "[data-add]"); }
     else if (d.act === "close") closeCard();
     else if (d.act === "flow") { st.flow = !st.flow; st.piece = st.worker = null; refresh(); }
     else if (d.act === "shelves") { st.piece = null; openTab(st.tab === "shelves" && tabs()[0][0] !== "shelves" ? tabs()[0][0] : "shelves"); }
@@ -503,8 +527,8 @@ function listen() {
     else if (d.act === "show") { $(".board").scrollIntoView(); reveal(); }
     else if (d.act === "defaults") { look.save({ color: "red", mode: "auto" }); openSettings(); $("#dialog [data-act=defaults]").focus(); }
     else if (d.act === "wipe") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Press again to clear every setup"; } else { placed = {}; store.set("scl-placed-2", placed); b.textContent = "Ticks cleared"; if (st.page === "setup") refresh(); } }
-    else if (d.act === "empty") { st.recipe = []; redraw(); }
-    else if (d.act === "reset") { delete placed[st.id]; store.set("scl-placed-2", placed); refresh(); }
+    else if (d.act === "empty") { st.recipe = []; redraw("[data-add]"); }
+    else if (d.act === "reset") { placed = store.get("scl-placed-2", placed); delete placed[st.id]; store.set("scl-placed-2", placed); refresh(); $("#tab-build").focus({ preventScroll: true }); }
   });
   document.addEventListener("change", (e) => {
     const k = e.target.dataset?.done; if (e.target.closest("#dialog")) return changeSetting(e.target); if (!k) return;
@@ -513,12 +537,16 @@ function listen() {
     placed[st.id] = [...set]; store.set("scl-placed-2", placed); refresh(); $(`[data-done="${k}"]`)?.focus({ preventScroll: true });
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && st.page === "setup" && (st.piece || st.worker)) closeCard();
+    if (e.key === "Escape" && !$("#dialog").open && st.page === "setup" && (st.piece || st.worker)) closeCard();
     if (e.target.role === "tab" && ["ArrowRight", "ArrowLeft"].includes(e.key)) { const all = tabs(), n = all.findIndex((t) => t[0] === st.tab), t = all[(n + (e.key === "ArrowRight" ? 1 : all.length - 1)) % all.length][0]; openTab(t); $("#tab-" + t).focus(); }
   });
   let wait;
   addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(() => { if (st.page === "setup" && !st.zoom) drawPlan(); }, 120); });
-  addEventListener("hashchange", () => { read(); scrollTo({ top: Math.min(scrollY, 0) }); });
+  addEventListener("hashchange", () => {
+    const links = () => [...document.querySelectorAll("#main a")], from = document.activeElement, n = links().indexOf(from), was = st.page;
+    read(); scrollTo({ top: Math.min(scrollY, 0) });
+    if (from && !from.isConnected) { const again = st.page === was && links()[n]; (again && again.getAttribute("href") === from.getAttribute("href") ? again : main).focus({ preventScroll: true }); } // the link you followed was redrawn
+  });
 }
 
 /* ---------- settings ---------- */

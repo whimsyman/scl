@@ -98,7 +98,7 @@ main:focus { outline: none; }
 .seg > :hover { background: var(--sunk); }
 .seg > [aria-current], .seg > [aria-pressed="true"] { background: var(--pick); color: var(--pick-ink); }
 .seg > [aria-current] small, .seg > [aria-pressed="true"] small { color: inherit; }
-.seg > :focus-visible { outline-offset: -4px; outline-color: var(--mark); }
+.seg > :focus-visible { outline-offset: -4px; outline-color: currentColor; }
 .pick { display: flex; flex-wrap: wrap; gap: 12px; }
 
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); margin: 0 0 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
