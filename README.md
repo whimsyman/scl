@@ -6,15 +6,18 @@ Full setups for every property in Schedule I, drawn tile by tile. Each one cover
 
 Most setups have build steps called Start, Grow and Full. Pieces never move between steps, so you can build the first one early and keep adding. From the bungalow up, the full step fills every worker slot and ends in a brick press.
 
+You can't hire anyone in the motel room or the Sewer Office. Those setups list your round, how long every station runs and how often to start each one, and the Sewer Office page explains how to get in.
+
 ## On the site
 
 - **Setups**: pick a property and a product. Select a worker to see their assignments on the plan, or a piece to see what it does.
   - **Shelves** numbers every rack and closet on the plan, then shows what to put in which slot, how much, how often to refill it, and who uses it.
   - **Build** lists every piece with its position. When you move up a step, it also lists the settings to change on what you already have.
-  - **Shopping** groups supplies by shop, with amounts for one day and for filling every shelf. It also says what to use for gear you haven't unlocked yet.
+  - **Shopping** groups gear and supplies by shop, with amounts for one day and for filling every shelf. It also says what to use for gear you haven't unlocked yet.
+  - **Mix** shows the price after every ingredient. For weed it also shows what the same mix sells for with each of the other seeds.
 - **Compare**: every setup in one table, with output, profit and cost. Below it is a list of what to run at each stage of the game.
 - **Supplies**: prices, unlock ranks, shops and how to unlock them, paying, delivery rules and storage sizes.
-- **Mixes**: a calculator with the most profitable recipes already loaded.
+- **Mixes**: a calculator with the most profitable recipe for every number of ingredients from 1 to 8, for every product and weed seed.
 - **Settings**: five color themes, light or dark, and what the floor plans show.
 
 Your build progress and settings are saved in your browser only.
@@ -23,7 +26,7 @@ Your build progress and settings are saved in your browser only.
 
 A script checks every setup at every step. All pieces fit the room, a worker can reach each one through a gap at least two tiles wide, doors and stairs stay clear, lockers stand against a wall, and nobody has more stations or routes than the game allows. It also checks that everything a room uses has a place on a shelf and that the daily amounts add up. It can't test the game itself, so [open an issue](https://github.com/whimsyman/scl/issues) if something doesn't work in yours.
 
-Output and profit are estimates for version 0.4.9. Where sources disagreed on a speed, the slower number is used. Saves with randomized mixing give different effects.
+Prices, unlock ranks, station speeds, worker speeds and mixing rules were checked against the files of version 0.4.9f5. Output and profit are still estimates. They come from a small simulation of one day, and nobody has timed them in a running game. Saves with randomized mixing give different effects.
 
 ## Files
 
@@ -39,6 +42,7 @@ Output and profit are estimates for version 0.4.9. Where sources disagreed on a 
 | `tools/plans.mjs` | What each setup contains: pieces, crew and routes |
 | `tools/layouts.mjs` | Where everything stands, written as rows |
 | `tools/rows.mjs`, `tools/room.mjs` | Turn the rows into positions and share the routes between handlers |
+| `tools/routes.mjs` | Who carries what in rooms with several handlers. Written down so a better estimate can't reshuffle routes you've already set |
 | `tools/check.mjs`, `tools/sim.mjs` | Layout rules and the day estimate |
 | `admin/`, `tools/lock.mjs` | The admin page and the script that locks its list |
 
@@ -72,4 +76,4 @@ Then commit `admin/vault.json`. Pick something long, because anyone can download
 
 ## Credits
 
-Floor maps and item data come from the [schedule1.app layout builder](https://schedule1.app) and the [Schedule 1 wiki](https://schedule-1.fandom.com). This is an unofficial fan page and is not connected with TVGS.
+Floor maps and item data come from the [schedule1.app layout builder](https://schedule1.app), the [Schedule 1 wiki](https://schedule-1.fandom.com) and the installed game. This is an unofficial fan page and is not connected with TVGS.

@@ -3,9 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import { SETUPS } from "../data/setups.js";
+import { SETUPS, SEEDS } from "../data/setups.js";
 import { PROPERTIES } from "../lib/properties.js";
 import { ITEMS, LIGHT, SHOPS, rankValue, stackOf } from "../lib/game.js";
+import { mix, STRAINS } from "../lib/mix.js";
 import { shelves, shopping } from "../lib/shelves.js";
 
 const els = {}, on = {}, kept = {}, el = () => ({ innerHTML: "", textContent: "", style: {}, dataset: {}, clientWidth: 800, setAttribute() {}, addEventListener() {}, focus() {}, insertAdjacentHTML() {}, scrollIntoView() {}, querySelectorAll: () => [] });
@@ -141,6 +142,54 @@ test("moving up a step names every filter and item that changes", () => each((s,
   assert.equal(text.match(/Take leftover product out of (.*?), or the new mix/)?.[1], m === n ? undefined : `${n ? `mixers ${last - n + 1} to ${last} and ` : ""}the packaging station`, `${name} leftovers`);
   const lights = s.items.some((i) => ["pot", "air"].includes(i.t) && i.step < step) && rankValue(s.steps[step - 2].rank) < rankValue(LIGHT.rank) && rankValue(LIGHT.rank) <= rankValue(s.steps[step - 1].rank);
   assert.equal(text.includes("for full spectrum ones"), lights, `${name} lights`);
+}));
+
+test("the color key explains the blue tiles where there are any", () => {
+  for (const s of SETUPS) assert.equal(words(open("#" + s.id)).includes("Sink or tap"), PROPERTIES[s.property].floors.flat().join("").includes("W"), s.id);
+});
+
+test("rooms without workers never mention any", () => each((s, step, name) => {
+  if (!s.hand) return; const staff = /worker|botanist|chemist\b|handler|cleaner|locker|clipboard|route|whitelist|filter|destination|threshold/i;
+  for (const [tab] of app.tabs(s)) assert.equal(words(panel({ tab })).match(staff)?.[0], undefined, `${name} ${tab}`);
+  for (const i of s.items) { panel({ tab: "shelves", piece: i.k }); assert.equal(words(els["#detail"].innerHTML).match(staff)?.[0], undefined, `${name} ${i.k}`); }
+}));
+
+test("rooms you run by hand say how often to come by", () => each((s, step, name, q, here) => {
+  if (s.kind === "stash") return; const text = words(panel({ tab: "workers" })); assert.equal(text.includes("How often"), s.hand, name); if (!s.hand) return;
+  const timed = ["pot", "air", "bed", "dry", "chem", "oven", "cauldron", "mixer"].filter((t) => here.some((i) => i.t === t)), per = { pot: 12, air: 12, bed: 16, dry: 20, chem: 10, oven: 10, cauldron: 10, mixer: 20 };
+  assert.deepEqual(Object.keys(q.runs).sort(), timed.sort(), name);
+  for (const t of timed) { const n = here.filter((i) => i.t === t).length, need = q.units * (s.product === "coke" && ["pot", "air", "dry"].includes(t) ? 2 : 1), [hours, runs] = q.runs[t]; assert.ok(Math.abs(runs * per[t] * (t === "mixer" ? 1 : n) - need) <= 0.06 * per[t] * n, `${name} ${t}`); assert.ok(hours * runs <= 24.5, `${name} ${t} fits in a day`); }
+}));
+
+test("every place says where it is, what it costs and what's in it", () => {
+  for (const s of SETUPS) {
+    const p = PROPERTIES[s.property], text = words(open("#" + s.id)).replace(/&amp;/g, "&"); assert.ok(text.includes(`About this place`) && text.includes(p.area), s.id);
+    assert.ok(p.price ? text.includes(`$${p.price.toLocaleString("en-US")} ${p.pay === "cash" ? "in cash, from" : "from your bank, at"} ${p.from}`) : text.includes("PriceFree"), s.id);
+    assert.equal(text.includes("How to get into the Sewer Office"), s.property === "sewer-office", s.id); assert.equal(text.includes("Nothing, it's empty"), !p.comes, s.id);
+  }
+});
+
+test("the gear list adds up and only names Phil where you need him", () => each((s, step, name, q, here) => {
+  assert.equal(app.gearList(s).reduce((a, r) => a + r.q * r.c, 0), q.gear, name); const text = words(panel({ tab: "shop" })), phil = text.match(/The shops only sell (.*?) once Fungal Phil/)?.[1] || "";
+  for (const [t, n] of [["bed", "mushroom beds"], ["spawn", "spawn stations"], ["heat", "AC units"], ["cool", "AC units"]]) if (here.some((i) => i.t === t)) assert.ok(phil.includes(n), `${name} ${n}`);
+  assert.equal(!!phil, here.some((i) => ["bed", "spawn", "heat", "cool"].includes(i.t)), name);
+}));
+
+test("weed rooms show what the other seeds sell for", () => each((s, step, name, q) => {
+  if (s.kind === "stash") return; const text = words(panel({ tab: "mix" })); assert.equal(text.includes("With another seed"), s.product === "weed", name);
+  if (s.product === "weed") for (const [seed, x] of Object.entries(STRAINS)) assert.ok(text.includes(`${seed}${x.rank}${seed === "Granddaddy Purple" ? ", used in this guide" : ""}$${x.price}$${mix("weed", q.recipe, seed).price}`), `${name} ${seed}`);
+}));
+
+test("the calculator knows every seed's best mix", () => {
+  open("#mixes"); press({ base: "weed" });
+  for (const seed in SEEDS) for (const n in SEEDS[seed]) { press({ seed }); press({ best: n }); assert.deepEqual(app.st.recipe, SEEDS[seed][n]); assert.ok(words(els["#main"].innerHTML).includes(`$${mix("weed", SEEDS[seed][n], seed).price}`), `${seed} ${n}`); }
+  press({ seed: "Granddaddy Purple" }); press({ base: "coke" }); assert.ok(!words(els["#main"].innerHTML).includes("OG Kush"), "only weed has seeds to pick");
+});
+
+test("spare product shows up where the plants outrun the mixers", () => each((s, step, name, q) => {
+  if (s.kind === "stash") return; const text = words(panel({ tab: "workers" })); assert.equal(/Spare (weed|shrooms)/.test(text), !!q.spare, name); if (!q.spare) return;
+  // Only a handler with room for one more route can take the rest away.
+  const who = text.match(/runs, (Handler \d|the handler) can do that/)?.[1]; if (who) { const h = s.workers.filter((w) => w.role === "handler")[+who.match(/\d/)[0] - 1]; assert.ok(h.routes.filter((r) => r.step <= step && !(r.until < step)).length < 5, name); }
 }));
 
 test("only rooms with the right pieces get advice about them", () => each((s, step, name, q, here) => {

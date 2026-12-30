@@ -1,9 +1,10 @@
 // Finds the most profitable recipe of every length by walking all reachable effect sets.
-// Usage: node tools/best-mixes.mjs [maxSteps]
-import { BASES, INGREDIENTS, step, priceOf } from "../lib/mix.js";
-const max = +(process.argv[2] || 8);
-for (const base of Object.keys(BASES)) {
-  let layer = new Map([[BASES[base].effects.join("|"), { fx: BASES[base].effects, cost: 0, path: [] }]]);
+// Usage: node tools/best-mixes.mjs [maxSteps] [product or strain]
+import { BASES, STRAINS, INGREDIENTS, step, priceOf } from "../lib/mix.js";
+const max = +(process.argv[2] || 8), only = process.argv[3];
+for (const name of only ? [only] : [...Object.keys(BASES), ...Object.keys(STRAINS).slice(1)]) {
+  const base = STRAINS[name] ? "weed" : name, start = STRAINS[name] ? [STRAINS[name].effect] : BASES[base].effects;
+  let layer = new Map([[start.join("|"), { fx: start, cost: 0, path: [] }]]);
   const seen = new Map();
   for (let n = 1; n <= max; n++) {
     const next = new Map();
@@ -21,6 +22,6 @@ for (const base of Object.keys(BASES)) {
       if (!best || price - s.cost > best.profit) best = { ...s, price, profit: price - s.cost };
       if (!top || price > top.price || (price === top.price && s.cost < top.cost)) top = { ...s, price };
     }
-    console.log(`${base} ${n} | profit $${best.profit} sells $${best.price} costs $${best.cost} | ${best.path.join(" > ")}` + (top.price !== best.price ? `   (top price $${top.price}, cost $${top.cost}: ${top.path.join(" > ")})` : "") + `  [${layer.size}]`);
+    console.log(`${name} ${n} | profit $${best.profit} sells $${best.price} costs $${best.cost} | ${best.path.join(" > ")}` + (top.price !== best.price ? `   (top price $${top.price}, cost $${top.cost}: ${top.path.join(" > ")})` : "") + `  [${layer.size}]`);
   }
 }

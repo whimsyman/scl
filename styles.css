@@ -163,7 +163,7 @@ main:focus { outline: none; }
 .set { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .set li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
 .set .n { min-width: 24px; font: 700 16px/1.2 var(--cond); font-variant-numeric: tabular-nums; }
-.link { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; font-weight: 500; line-height: 1.35; } .link:hover { text-decoration-color: currentColor; }
+.link { padding: 0; border: 0; background: none; font-size: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; font-weight: 500; line-height: 1.35; } .link:hover { text-decoration-color: currentColor; }
 .set.bare li { display: block; } .set.bare .n { display: none; }
 .set .to { color: var(--soft); font-size: 15px; }
 .check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 500; cursor: pointer; } input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--pick); margin: 0; flex: none; cursor: pointer; }
@@ -189,6 +189,7 @@ button.no:hover { box-shadow: 0 0 0 2px var(--ink); }
 .fill th, .fill .num { white-space: nowrap; } .fill small { display: block; color: var(--soft); font-size: 14px; line-height: 1.35; } .fill td .dot ~ small { padding-left: 19px; }
 .fill .shop th { padding-top: 16px; color: var(--ink); font-size: 16px; } .fill .shop span { color: var(--soft); font-size: 14px; font-weight: 400; margin-left: 6px; }
 .round { display: grid; margin: 0; } .round div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); } .round dt { font-weight: 500; } .round dd { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.places { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; align-items: start; margin-bottom: 16px; } .places .card { padding: 2px 16px; } .places [open] { padding-bottom: 16px; } .places .round dt { align-self: start; }
 .shops { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; } .shops p + p { margin-top: 8px; }
 
 /* Settings and sign-in */
@@ -248,9 +249,13 @@ input[type="password"], input[type="search"], input[type="number"], input[type="
   .top { flex-wrap: wrap; gap: 6px 8px; } .top nav { order: 3; width: 100%; margin: 0; } .top nav a { flex: 1 0 auto; justify-content: center; padding: 0 6px; } .brand { flex: 1; }
   .top button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+@media (max-width: 760px) {
+  .seg.sizes { display: grid; grid-template-columns: repeat(4, 1fr); } .sizes > :nth-child(4) { border-right: 0; } .sizes > :nth-child(-n + 4) { border-bottom: 1px solid var(--edge); }
+}
 @media (max-width: 620px) {
   .swatches { grid-template-columns: repeat(3, 1fr); }
-  .seg { display: flex; width: 100%; overflow-x: auto; } .seg > * { flex: 1 0 auto; padding: 6px 8px; align-items: center; text-align: center; white-space: nowrap; } .seg:has(> :nth-child(5)) > * { padding: 6px; font-size: 15px; }
+  .seg { display: flex; width: 100%; overflow-x: auto; } .seg > * { flex: 1 0 auto; padding: 6px 8px; align-items: center; text-align: center; white-space: nowrap; } .seg:has(> :nth-child(5)) > * { padding: 6px 4px; font-size: 15px; }
+  .seeds { display: grid; grid-template-columns: 1fr 1fr; } .seeds > * { padding: 6px 4px; font-size: 15px; } .seeds > :nth-child(2) { border-right: 0; } .seeds > :nth-child(-n + 2) { border-bottom: 1px solid var(--edge); }
   .pick { display: grid; } .facts { grid-template-columns: 1fr 1fr; } .facts div { padding: 10px 12px; }
   .bar .seg { width: auto; } .bar .seg > * { padding: 6px 12px; } .page { padding-top: 14px; }
   .tabs button { font-size: clamp(12px, 3.7vw, 15px); padding: 0 2px; } .top nav a { font-size: clamp(13px, 3.9vw, 16px); padding: 0 3px; } .brand { font-size: clamp(20px, 6.4vw, 24px); }

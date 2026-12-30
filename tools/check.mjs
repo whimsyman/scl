@@ -8,6 +8,7 @@ export const SIDE = [[0, 1], [0, -1], [1, 0], [-1, 0]]; // front faces: bottom, 
 export const KEEP = {
   "motel-room": [[9, 5, 2, 2]],
   sweatshop: [[11, 3, 2, 2]],
+  "sewer-office": [[4, 10, 2, 2]],
   "storage-unit": [[7, 17, 2, 2]],
   bungalow: [[11, 14, 2, 3], [14, 14, 2, 3], [11, 23, 2, 2], [14, 23, 2, 2], [20, 24, 2, 2]],
   barn: [[1, 13, 3, 6], [34, 8, 4, 2], [34, 19, 4, 2]],

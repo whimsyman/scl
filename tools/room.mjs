@@ -1,6 +1,7 @@
 // One finished room: the plan, the drawn positions and the best way to share routes between the handlers.
 import { plan } from "./plans.mjs";
 import { LAYOUTS } from "./layouts.mjs";
+import { ROUTES } from "./routes.mjs";
 import { place } from "./rows.mjs";
 import { distances, simulate } from "./sim.mjs";
 
@@ -21,6 +22,7 @@ export function room(id, rows = LAYOUTS[id]) {
     const busiest = Math.max(0, ...p.workers.filter((w) => w.role === "handler").map((w) => days.at(-1).usage[w.id] || 0));
     return { p, items, days, score: days.at(-1).units * 1000 + days.reduce((a, d) => a + d.units, 0) - busiest };
   };
+  if (ROUTES[id]) return make(ROUTES[id]);
   const fits = (r) => r.p.workers.every((w) => w.role !== "handler" || r.p.steps.every((_, s) => active(w, s + 1).length <= LIMIT));
   let best = make();
   const H = best.p.config.H || 0; if (H < 2) return best;

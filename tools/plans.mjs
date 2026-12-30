@@ -4,17 +4,26 @@ import { INGREDIENTS } from "../lib/mix.js";
 import { PROPERTIES } from "../lib/properties.js";
 
 export const RECIPES = {
-  weed: { 1: ["Viagor"], 2: ["Cuke", "Mega Bean"], 3: ["Banana", "Cuke", "Mega Bean"], 4: ["Viagor", "Banana", "Cuke", "Mega Bean"], 8: ["Paracetamol", "Banana", "Gasoline", "Cuke", "Mega Bean", "Battery", "Banana", "Cuke"] },
-  meth: { 1: ["Viagor"], 2: ["Viagor", "Horse Semen"], 3: ["Cuke", "Viagor", "Mega Bean"], 4: ["Banana", "Cuke", "Horse Semen", "Mega Bean"], 5: ["Banana", "Cuke", "Viagor", "Mega Bean", "Horse Semen"], 8: ["Banana", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Horse Semen", "Mega Bean"] },
-  shroom: { 1: ["Viagor"], 2: ["Cuke", "Mega Bean"], 3: ["Cuke", "Viagor", "Mega Bean"], 4: ["Banana", "Cuke", "Horse Semen", "Mega Bean"], 8: ["Banana", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Horse Semen", "Mega Bean"] },
-  coke: { 1: ["Horse Semen"], 2: ["Addy", "Horse Semen"], 3: ["Viagor", "Addy", "Horse Semen"], 4: ["Banana", "Cuke", "Horse Semen", "Mega Bean"], 8: ["Motor Oil", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Horse Semen", "Mega Bean"] },
+  weed: { 1: ["Viagor"], 2: ["Cuke", "Mega Bean"], 3: ["Viagor", "Cuke", "Mega Bean"], 4: ["Banana", "Cuke", "Horse Semen", "Mega Bean"], 5: ["Banana", "Cuke", "Viagor", "Horse Semen", "Mega Bean"], 6: ["Cuke", "Paracetamol", "Gasoline", "Cuke", "Mega Bean", "Battery"], 7: ["Cuke", "Energy Drink", "Paracetamol", "Gasoline", "Cuke", "Mega Bean", "Battery"], 8: ["Paracetamol", "Banana", "Gasoline", "Cuke", "Mega Bean", "Battery", "Banana", "Cuke"] },
+  meth: { 1: ["Viagor"], 2: ["Viagor", "Horse Semen"], 3: ["Cuke", "Viagor", "Mega Bean"], 4: ["Banana", "Cuke", "Horse Semen", "Mega Bean"], 5: ["Banana", "Cuke", "Viagor", "Horse Semen", "Mega Bean"], 6: ["Cuke", "Paracetamol", "Gasoline", "Cuke", "Mega Bean", "Battery"], 7: ["Motor Oil", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Mega Bean"], 8: ["Banana", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Horse Semen", "Mega Bean"] },
+  shroom: { 1: ["Viagor"], 2: ["Cuke", "Mega Bean"], 3: ["Cuke", "Viagor", "Mega Bean"], 4: ["Banana", "Cuke", "Horse Semen", "Mega Bean"], 5: ["Banana", "Cuke", "Viagor", "Horse Semen", "Mega Bean"], 6: ["Cuke", "Paracetamol", "Gasoline", "Cuke", "Mega Bean", "Battery"], 7: ["Motor Oil", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Mega Bean"], 8: ["Banana", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Horse Semen", "Mega Bean"] },
+  coke: { 1: ["Horse Semen"], 2: ["Addy", "Horse Semen"], 3: ["Viagor", "Addy", "Horse Semen"], 4: ["Banana", "Cuke", "Horse Semen", "Mega Bean"], 5: ["Mega Bean", "Cuke", "Banana", "Horse Semen", "Iodine"], 6: ["Viagor", "Mega Bean", "Cuke", "Banana", "Horse Semen", "Iodine"], 7: ["Motor Oil", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Mega Bean"], 8: ["Motor Oil", "Cuke", "Paracetamol", "Gasoline", "Cuke", "Battery", "Horse Semen", "Mega Bean"] },
+};
+
+// The best ones for the other weed seeds. The setups all grow Granddaddy Purple, which RECIPES.weed is for.
+export const SEEDS = {
+  "OG Kush": { 1: ["Mouth Wash"], 2: ["Cuke", "Mega Bean"], 3: ["Cuke", "Viagor", "Mega Bean"], 4: ["Cuke", "Viagor", "Mouth Wash", "Mega Bean"], 5: ["Mega Bean", "Cuke", "Banana", "Horse Semen", "Iodine"], 6: ["Viagor", "Mega Bean", "Cuke", "Banana", "Horse Semen", "Iodine"], 7: ["Banana", "Gasoline", "Cuke", "Mega Bean", "Battery", "Banana", "Cuke"], 8: ["Banana", "Gasoline", "Paracetamol", "Cuke", "Mega Bean", "Battery", "Cuke", "Banana"] },
+  "Sour Diesel": { 1: ["Iodine"], 2: ["Viagor", "Iodine"], 3: ["Viagor", "Iodine", "Horse Semen"], 4: ["Cuke", "Mega Bean", "Iodine", "Motor Oil"], 5: ["Cuke", "Viagor", "Mega Bean", "Iodine", "Motor Oil"], 6: ["Banana", "Cuke", "Horse Semen", "Mega Bean", "Iodine", "Motor Oil"], 7: ["Banana", "Cuke", "Viagor", "Horse Semen", "Mega Bean", "Iodine", "Motor Oil"], 8: ["Cuke", "Iodine", "Banana", "Gasoline", "Cuke", "Viagor", "Mega Bean", "Banana"] },
+  "Green Crack": { 1: ["Mega Bean"], 2: ["Viagor", "Mega Bean"], 3: ["Banana", "Horse Semen", "Iodine"], 4: ["Gasoline", "Cuke", "Viagor", "Mega Bean"], 5: ["Paracetamol", "Gasoline", "Cuke", "Mega Bean", "Battery"], 6: ["Paracetamol", "Mega Bean", "Motor Oil", "Cuke", "Mega Bean", "Battery"], 7: ["Paracetamol", "Cuke", "Gasoline", "Cuke", "Mega Bean", "Chili", "Battery"], 8: ["Paracetamol", "Banana", "Gasoline", "Cuke", "Mega Bean", "Battery", "Cuke", "Banana"] },
 };
 
 // B: botanists, each [plants, dryers]. pairs: cook pairs. mix: mixers in the chain. cookC / mixC: pairs and mixers per chemist.
 // H: handlers. air: air pots instead of moisture-preserving ones. press: the full line ends in a brick press.
 // share: which supplies rack each botanist uses. spawn: which botanists run a spawn station. cs: cook pairs per chemical rack.
+// ovens: fewer lab ovens than chemistry stations, for rooms you run yourself. Three ovens keep up with four stations.
 // leaf: leaves wait on a rack and handlers load the cauldrons. Without it the drying racks feed the cauldrons directly.
 // ac: heaters or coolers per bay when it needs more than one.
+// recipe: this room's own recipe, when the best one needs a higher rank than the rest of it.
 // steps: which botanists, cook pairs and mixers exist at each build step.
 const line = { mix: 8, raw: true, press: true }, MIX4 = [2, 2, 2, 2];
 export const CONFIG = {
@@ -29,11 +38,17 @@ export const CONFIG = {
   "sweatshop-meth": { pairs: 2, cookC: [2], mix: 0, one: true, handPack: true },
   "sweatshop-coke": { air: true, B: [[4, 2]], pairs: 1, mix: 0, one: true, handPack: true, handCook: true },
 
+  "sewer-office-shroom": { hand: true, B: [[4, 2], [2, 1]], share: [1, 1], spawn: [1, 0], ac: [0, 0], mix: 3, press: true, steps: [{ B: 1, mix: 0 }, { B: 2, mix: 3 }] },
+  "sewer-office-weed": { hand: true, B: [[3, 2], [3, 2]], share: [1, 1], mix: 3, press: true, steps: [{ B: 1, mix: 0 }, { B: 2, mix: 3 }] },
+  "sewer-office-meth": { hand: true, pairs: 4, ovens: 3, mix: 3, press: true, steps: [{ pairs: 2, mix: 0 }, { pairs: 4, mix: 3 }] },
+  "sewer-office-stash": { hand: true, stash: true, mix: 0, one: true },
+  "sewer-office-coke": { hand: true, air: true, B: [[6, 2]], ac: [0], pairs: 1, mix: 3, press: true, steps: [{ B: 1, pairs: 1, mix: 0 }, { B: 1, pairs: 1, mix: 3 }] },
+
   "storage-unit-weed": { B: [[4, 3]], mix: 3, mixC: [3], H: 1, small: true, steps: [{ B: 1, mix: 0 }, { B: 1, mix: 3 }] },
   "storage-unit-shroom": { B: [[4, 2]], mix: 2, mixC: [2], H: 1, small: true, steps: [{ B: 1, mix: 0 }, { B: 1, mix: 2 }] },
   "storage-unit-meth": { pairs: 3, cookC: [2, 1], mix: 1, mixC: [0, 1], H: 1, small: true, steps: [{ pairs: 2, mix: 0 }, { pairs: 3, mix: 1 }] },
   "storage-unit-coke": { air: true, B: [[4, 2]], pairs: 1, cookC: [1], mix: 1, mixC: [1], H: 1, small: true, steps: [{ B: 1, pairs: 1, mix: 0 }, { B: 1, pairs: 1, mix: 1 }] },
-  "storage-unit-line": { mix: 4, mixC: [2, 2], H: 1, raw: true, small: true, press: true, one: true },
+  "storage-unit-line": { mix: 4, recipe: ["Viagor", "Banana", "Mega Bean", "Cuke"], mixC: [2, 2], H: 1, raw: true, small: true, press: true, one: true },
 
   "bungalow-weed": { B: [[4, 4], [4, 4]], mix: 4, mixC: [2, 2], H: 1, press: true, steps: [{ B: 1, mix: 0 }, { B: 1, mix: 4 }, { B: 2, mix: 4 }] },
   "bungalow-shroom": { B: [[4, 3], [4, 3]], mix: 4, mixC: [4], H: 2, raw: true, press: true, steps: [{ B: 1, mix: 0 }, { B: 1, mix: 4 }, { B: 2, mix: 4 }] },
@@ -69,7 +84,7 @@ export function plan(id, split) {
   const grow = product === "shroom" ? "bed" : c.air ? "air" : "pot", n = c.mix, plantName = { pot: "Pot", air: "Air Pot", bed: "Mushroom Bed" }[grow];
   // The line ends in the packaging station until the full step, then in the brick press.
   const last = steps.map((_, s) => (c.press && s === S - 1 ? "press" : "pack"));
-  const recipes = steps.map((s) => (s.mix ? RECIPES[product][s.mix] : []));
+  const recipes = steps.map((s) => (s.mix ? c.recipe || RECIPES[product][s.mix] : []));
 
   // Where finished-but-unmixed product goes. Later targets are used until the earlier ones are built.
   const mixIn = (s, x) => (s.mix ? "m" + (n - s.mix + 1) : last[x]);
@@ -103,7 +118,7 @@ export function plan(id, split) {
       mod.plants.push(k); add(k, grow, `${plantName} ${no(0) + i + 1}`, `${grow === "bed" ? "B" : "P"}${no(0) + i + 1}`, { step, to });
     }
     const kindAir = { coke: ["heat", "Heater", "Heat"], shroom: ["cool", "Cooler", "Cool"] }[product];
-    if (kindAir) for (let i = 0; i < (c.ac?.[b] || 1); i++) { const j = items.filter((x) => x.t === kindAir[0]).length + 1; mod.air.push(add("ac" + j, kindAir[0], `${kindAir[1]} ${j}`, kindAir[2], { step })); }
+    if (kindAir) for (let i = 0; i < (c.ac?.[b] ?? 1); i++) { const j = items.filter((x) => x.t === kindAir[0]).length + 1; mod.air.push(add("ac" + j, kindAir[0], `${kindAir[1]} ${j}`, kindAir[2], { step })); }
     if (product === "weed" && c.cans > b) add("t" + (b + 1), "trash", `Trash Can ${b + 1}`, "Can", { step: S });
     modules.push(mod);
     if (w) { w.stations.push(...(product === "shroom" && (!c.spawn || c.spawn[b]) ? ["sp" + (b + 1)] : []), ...mod.plants, ...mod.dryers); workers.push(w); }
@@ -121,9 +136,9 @@ export function plan(id, split) {
   const chemRacks = product === "meth" ? c.cs?.length || Math.ceil((c.pairs || 0) / 4) : 0;
   for (let i = 0; i < chemRacks; i++) { add("cs" + (i + 1), c.hand ? "srack" : "rack", chemRacks > 1 ? `Chemical rack ${i + 1}` : "Chemical rack", chemRacks > 1 ? `Sup ${i + 1}` : "Chemicals", { holds: "chem", step: i ? since((s) => s.pairs > (c.cs ? c.cs.slice(0, i).reduce((a, b) => a + b, 0) : i * 4)) : 1 }); }
   for (let i = 0; i < (c.pairs || 0); i++) {
-    const step = c.steps ? since((s) => s.pairs > i) : 1, a = cook + L[i], o = "o" + L[i], many = c.pairs > 1;
-    add(a, product === "coke" ? "cauldron" : "chem", (product === "coke" ? "Cauldron" : "Chemistry Station") + (many ? " " + L[i] : ""), (product === "coke" ? "Cauldron" : "Chem") + (many ? " " + L[i] : ""), { step, to: steps.map(() => o) });
-    add(o, "oven", "Lab Oven" + (many ? " " + L[i] : ""), "Oven" + (many ? " " + L[i] : ""), { step, to: toMix });
+    const step = c.steps ? since((s) => s.pairs > i) : 1, a = cook + L[i], o = "o" + L[i], many = c.pairs > 1, ovens = c.ovens || c.pairs;
+    add(a, product === "coke" ? "cauldron" : "chem", (product === "coke" ? "Cauldron" : "Chemistry Station") + (many ? " " + L[i] : ""), (product === "coke" ? "Cauldron" : "Chem") + (many ? " " + L[i] : ""), { step, to: steps.map((q) => "o" + L[Math.max(0, i - Math.max(0, (q.pairs || c.pairs) - ovens))]) });
+    if (i < ovens) add(o, "oven", "Lab Oven" + (many ? " " + L[i] : ""), "Oven" + (many ? " " + L[i] : ""), { step, to: toMix });
   }
   for (let i = 1; i <= n; i++) {
     const step = since((s) => s.mix >= n - i + 1), at = (s) => recipes[s][i - 1 - (n - steps[s].mix)];
@@ -177,15 +192,33 @@ export function plan(id, split) {
 }
 
 // No production: a room you can't hire anyone in, kept for storage and for packing by hand.
-function stash(id, property, config) {
-  const items = [
-    { k: "bed", t: "sleep", name: "Bed", short: "Bed", note: "Sleep here to end the day and save." },
+const PACK = [
+  { k: "pack", t: "pack", name: "Packaging Station", short: "Packaging", note: "Fill jars by hand here. It also splits bricks back into loose product." },
+  { k: "press", t: "press", name: "Brick Press", short: "Press", note: "Turns 20 loose units into one brick, with no jars to buy. Dealers take bricks as they are." },
+];
+const sells = (k, name, n) => ({ k, t: "closet", name, short: name, note: `Finished ${n} for your dealers and your own customers.`, keep: { Bricks: 12, "Filled jars": 8 } });
+const STASH = {
+  "motel-room": { note: "This split covers weed, shrooms and cocaine. If you run meth, keep acid, phosphorus and pseudo in place of what you don't use. If you fill jars here, use two of the jar slots for empty ones.", items: [
+    { k: "bed", t: "sleep", name: "Bed", short: "Bed", own: true, note: "The room comes with this one, so just move it here. Sleep in it to end the day and save." },
     { k: "s1", t: "closet", name: "Finished product", short: "Finished", note: "Bricks for your dealers and jars for your own customers.", keep: { Bricks: 12, "Filled jars": 8 } },
     { k: "s2", t: "closet", name: "Mixing ingredients", short: "Ingredients", note: "Bulk ingredients for the mix lines in your other properties.", keep: { Cuke: 4, Banana: 3, Paracetamol: 2, Gasoline: 2, "Mega Bean": 2, Battery: 2, "Horse Semen": 2, "Motor Oil": 2, Viagor: 1 } },
     { k: "s3", t: "closet", name: "Growing supplies", short: "Growing", note: "Seeds, soil, fertilizer and mushroom supplies.", keep: { "Coca Seed": 4, "Granddaddy Purple Seed": 3, "Extra Long-Life Soil": 3, Fertilizer: 4, "Mushroom Substrate": 2, "Spore Syringe": 2, "Grain Bag": 2 } },
-    { k: "pack", t: "pack", name: "Packaging Station", short: "Packaging", note: "Fill jars by hand here. It also splits bricks back into loose product." },
-    { k: "press", t: "press", name: "Brick Press", short: "Press", note: "Turns 20 loose units into one brick, with no jars to buy. Dealers take bricks as they are." },
-  ].map((i) => ({ step: 1, ...i }));
-  return { id, property, product: "weed", kind: "stash", steps: [{ mix: 0 }], recipes: [[]], ranks: ["Bagman I"], items, modules: [], workers: [], config, limit: 0 };
+    ...PACK,
+  ] },
+  "sewer-office": { note: "The back wall is what you sell, the middle is what you mix with, and the front is what you grow and cook with. Skip the closets for products you don't make.", items: [
+    { k: "bed", t: "sleep", name: "Bed", short: "Bed", own: true, note: "The room comes with this one, so just move it here. Sleep in it to end the day and save." },
+    sells("s1", "Weed", "weed"), sells("s2", "Shrooms", "shrooms"), sells("s3", "Meth", "meth"), sells("s4", "Cocaine", "cocaine"),
+    { k: "s5", t: "closet", name: "Most used ingredients", short: "Mix 1", note: "Three ingredients that almost every eight-step mix needs.", keep: { Cuke: 8, Banana: 6, Paracetamol: 6 } },
+    { k: "s6", t: "closet", name: "More ingredients", short: "Mix 2", note: "The other half of the eight-step mixes.", keep: { "Mega Bean": 5, "Horse Semen": 5, Battery: 5, Gasoline: 5 } },
+    { k: "s7", t: "closet", name: "Extra ingredients and jars", short: "Mix 3", note: "For the shorter mixes and the packaging station.", keep: { Viagor: 5, "Motor Oil": 5, Addy: 5, Jar: 5 } },
+    { k: "s8", t: "closet", name: "Seeds and soil", short: "Seeds", note: "For the pots in any room, both weed and coca.", keep: { "Granddaddy Purple Seed": 4, "Coca Seed": 4, "Extra Long-Life Soil": 4, Fertilizer: 8 } },
+    { k: "s9", t: "closet", name: "Mushroom supplies", short: "Spores", note: "For the mushroom beds in any room.", keep: { "Spore Syringe": 5, "Grain Bag": 5, "Mushroom Substrate": 5, Fertilizer: 5 } },
+    { k: "s10", t: "closet", name: "Meth supplies", short: "Chems", note: "One of each makes a batch of 10.", keep: { Acid: 6, Phosphorus: 6, Pseudo: 6 } },
+    ...PACK,
+  ] },
+};
+function stash(id, property, config) {
+  const { items, note } = STASH[property];
+  return { id, property, product: "weed", kind: "stash", note, steps: [{ mix: 0 }], recipes: [[]], ranks: ["Bagman I"], items: items.map((i) => ({ step: 1, ...i })), modules: [], workers: [], config, limit: 0 };
 }
 export const IDS = Object.keys(CONFIG);
