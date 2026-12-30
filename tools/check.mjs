@@ -59,6 +59,18 @@ export function solidMap(items, W, H) {
   return s;
 }
 
+// Lockers belong against something: a wall, or the back of another piece. End-on to a wall counts too.
+export function looseLockers(property, items) {
+  return items.filter((i) => i.t === "locker").filter((i) => {
+    const { at } = grid(property, i.floor || 0), here = items.filter((o) => o !== i && o.t !== "locker" && (o.floor || 0) === (i.floor || 0));
+    const wall = (x, y) => !".:DS".includes(at(x, y)), held = (x, y) => wall(x, y) || here.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+    const xs = Array.from({ length: i.w }, (_, n) => i.x + n), ys = Array.from({ length: i.h }, (_, n) => i.y + n);
+    const back = i.side === 0 ? xs.map((x) => [x, i.y - 1]) : i.side === 1 ? xs.map((x) => [x, i.y + i.h]) : i.side === 2 ? ys.map((y) => [i.x - 1, y]) : ys.map((y) => [i.x + i.w, y]);
+    const ends = i.side < 2 ? [[i.x - 1, i.y], [i.x + i.w, i.y]] : [[i.x, i.y - 1], [i.x, i.y + i.h]];
+    return !back.every(([x, y]) => held(x, y)) && !ends.some(([x, y]) => wall(x, y));
+  }).map((i) => `${i.k} stands loose in the room`);
+}
+
 const NO_ACCESS = ["heat", "cool"];
 export function checkFloor(property, items) {
   const errors = [];
@@ -91,7 +103,7 @@ export function checkStaff(property, items, workers) {
       owner[s] = w.id;
     }
     for (const { from, to } of w.routes || []) if (!by[from] || !by[to]) errors.push(`${w.id} route ${from} > ${to} is broken`);
-    if (w.role === "botanist" && w.stations.some((s) => by[s] && ["pot", "bed"].includes(by[s].t)) && !by[w.supplies]) errors.push(`${w.id} has no supplies rack`);
+    if (w.role === "botanist" && w.stations.some((s) => by[s] && ["pot", "air", "bed"].includes(by[s].t)) && !by[w.supplies]) errors.push(`${w.id} has no supplies rack`);
     if (!items.some((i) => i.t === "locker" && i.owner === w.id)) errors.push(`${w.id} has no locker`);
   }
   return errors;

@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 .env*
+# Admin page sources: never commit these
+/private/
+/.admin-password

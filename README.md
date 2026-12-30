@@ -4,19 +4,20 @@
 
 Full setups for every property in Schedule I, drawn tile by tile. Each one covers where every piece goes, which way it faces, what each worker runs, where each station sends its output, the handler routes in order, a shopping list and the mix.
 
-Most setups have build steps called Start, Grow and Full. Pieces never move between steps, so you can build the first one early and keep adding.
+Most setups have build steps called Start, Grow and Full. Pieces never move between steps, so you can build the first one early and keep adding. From the bungalow up, the full step fills every worker slot and ends in a brick press.
 
 ## On the site
 
 - **Setups**: pick a property and a product. Select a worker to see their assignments on the plan, or a piece to see what it does.
 - **Compare**: every setup in one table, with output, profit and cost. Below it is a list of what to run at each stage of the game.
 - **Mixes**: a calculator with the most profitable recipes already loaded.
+- **Settings**: five color themes, light or dark, and what the floor plans show.
 
-Your build progress is saved in your browser only.
+Your build progress and settings are saved in your browser only.
 
 ## How far to trust it
 
-A script checks every setup at every step. All pieces fit the room, a worker can reach each one through a gap at least two tiles wide, doors and stairs stay clear, and nobody has more stations or routes than the game allows. The layouts have not been built in the game yet.
+A script checks every setup at every step. All pieces fit the room, a worker can reach each one through a gap at least two tiles wide, doors and stairs stay clear, lockers stand against a wall, and nobody has more stations or routes than the game allows. The layouts have not been built in the game yet.
 
 Output and profit are estimates for version 0.4.9. Where sources disagreed on a speed, the slower number is used. Saves with randomized mixing give different effects.
 
@@ -31,21 +32,36 @@ Output and profit are estimates for version 0.4.9. Where sources disagreed on a 
 | `lib/floorplan.js` | Draws the plans as SVG |
 | `data/setups.js` | The finished setups. Made by `tools/build.mjs` |
 | `tools/plans.mjs` | What each setup contains: pieces, crew and routes |
-| `tools/solve.mjs`, `tools/polish.mjs` | Find a position for every piece |
+| `tools/layouts.mjs` | Where everything stands, written as rows |
+| `tools/rows.mjs`, `tools/room.mjs` | Turn the rows into positions and share the routes between handlers |
 | `tools/check.mjs`, `tools/sim.mjs` | Layout rules and the day estimate |
+| `admin/`, `tools/lock.mjs` | The admin page and the script that locks its list |
 
 ## Change a setup
 
-Edit `tools/plans.mjs`, then:
+Edit the rows in `tools/layouts.mjs`, or the pieces and crew in `tools/plans.mjs`, then:
 
 ```sh
-node tools/solve.mjs barn-coke 20 6   # name, seconds per try, tries
-node tools/polish.mjs barn-coke     # pulls finished and jar racks next to packaging
-node tools/build.mjs
+node tools/show.mjs barn-coke   # prints the room as text
+node tools/build.mjs            # checks every setup and writes data/setups.js
 node --test
 ```
 
-To view it locally, run `python -m http.server 8765` in this folder and open `http://localhost:8765`.
+A row such as `"2,1 down: d1 d2 1 p1"` starts at column 2, row 1 and faces down. The number is an empty tile.
+
+To view the site locally, run `python -m http.server 8765` in this folder and open `http://localhost:8765`.
+
+## The admin page
+
+[`/admin`](https://scl.justloofy.dev/admin/) is the same site plus a page that needs a password to open. GitHub Pages has no server to check passwords, so the list behind it is encrypted in `admin/vault.json` and your browser unlocks it.
+
+The password is the first line of `.admin-password`, which git ignores. To change it, edit that line and run:
+
+```sh
+node tools/lock.mjs
+```
+
+Then commit `admin/vault.json`. Pick something long, because anyone can download the locked file and guess. To get the readable list back on another computer, copy `.admin-password` there and run `node tools/lock.mjs --open`.
 
 ## Credits
 

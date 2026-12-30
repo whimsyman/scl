@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "solve": "node tools/solve.mjs",
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "lock": "node tools/lock.mjs"
   }
 }

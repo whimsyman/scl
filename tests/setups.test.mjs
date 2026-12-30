@@ -4,8 +4,8 @@ import { SETUPS, BEST } from "../data/setups.js";
 import { PROPERTIES } from "../lib/properties.js";
 import { ITEMS, WORKS } from "../lib/game.js";
 import { mix } from "../lib/mix.js";
-import { floorplan } from "../lib/floorplan.js";
-import { checkFloor, checkStaff } from "../tools/check.mjs";
+import { floorplan, labelFor } from "../lib/floorplan.js";
+import { checkFloor, checkStaff, looseLockers } from "../tools/check.mjs";
 import { temperature } from "../tools/sim.mjs";
 import { IDS } from "../tools/plans.mjs";
 
@@ -19,6 +19,7 @@ for (const s of SETUPS) for (let step = 1; step <= s.steps.length; step++) {
   test(`${s.id} step ${step}`, () => {
     assert.deepEqual(checkFloor(s.property, items), [], "fits the room and every piece can be reached");
     assert.deepEqual(checkStaff(s.property, items, crew), [], "crew stays inside the game's limits");
+    assert.deepEqual(looseLockers(s.property, items), [], "lockers stand against something");
     for (const i of items) {
       const size = ITEMS[i.t], turned = i.side > 1;
       assert.deepEqual([i.w, i.h], turned ? [size.d, size.w] : [size.w, size.d], `${i.k} has the right footprint`);
@@ -36,8 +37,18 @@ for (const s of SETUPS) for (let step = 1; step <= s.steps.length; step++) {
     const chain = items.filter((i) => i.t === "mixer").sort((a, b) => a.k.localeCompare(b.k)).map((i) => at(i.ing, step));
     assert.deepEqual(chain, s.steps[step - 1].recipe, "mixers follow the recipe");
     assert.equal(mix(s.product, chain).price, s.steps[step - 1].price);
+    for (const i of items) { const l = labelFor(i, at(i.t === "mixer" ? undefined : i.ing, step) || i.short); assert.equal(l.size, undefined, `${l.lines.join(" ")} fits on ${i.k} at full size`); }
   });
 }
+
+test("full crews fill every worker slot and finish in the brick press", () => {
+  for (const s of SETUPS.filter((x) => ["barn", "docks-warehouse", "manor", "bungalow"].includes(x.property) || x.kind === "line")) {
+    const last = s.items.filter((i) => i.t === "mixer").sort((a, b) => a.k.localeCompare(b.k)).at(-1), press = s.items.find((i) => i.t === "press");
+    assert.equal(s.workers.length, PROPERTIES[s.property].workers, `${s.id} uses every slot`);
+    assert.ok(press, `${s.id} has a press`); assert.equal(at(last.to, s.steps.length), "press"); assert.equal(at(press.to, s.steps.length), "fin");
+    assert.ok(s.workers.some((w) => w.role === "handler" && w.stations.includes("press")), `${s.id} has someone on the press`);
+  }
+});
 
 test("pieces never move or change between steps", () => { for (const s of SETUPS) for (const i of s.items) assert.ok(i.step >= 1 && i.step <= s.steps.length); });
 
