@@ -2,14 +2,18 @@
 
 **[scl.justloofy.dev](https://scl.justloofy.dev/)**
 
-Full setups for every property in Schedule I, drawn tile by tile. Each one covers where every piece goes, which way it faces, what each worker runs, where each station sends its output, the handler routes in order, a shopping list and the mix.
+Full setups for every property in Schedule I, drawn tile by tile. Each one covers where every piece goes, which way it faces, what goes in every slot of every shelf, what each worker runs, where each station sends its output, the handler routes in order, a shopping list and the mix.
 
 Most setups have build steps called Start, Grow and Full. Pieces never move between steps, so you can build the first one early and keep adding. From the bungalow up, the full step fills every worker slot and ends in a brick press.
 
 ## On the site
 
 - **Setups**: pick a property and a product. Select a worker to see their assignments on the plan, or a piece to see what it does.
+  - **Shelves** numbers every rack and closet on the plan, then shows what to put in which slot, how much, how often to refill it, and who uses it.
+  - **Build** lists every piece with its position. When you move up a step, it also lists the settings to change on what you already have.
+  - **Shopping** groups supplies by shop, with amounts for one day and for filling every shelf. It also says what to use for gear you haven't unlocked yet.
 - **Compare**: every setup in one table, with output, profit and cost. Below it is a list of what to run at each stage of the game.
+- **Supplies**: prices, unlock ranks, shops and how to unlock them, paying, delivery rules and storage sizes.
 - **Mixes**: a calculator with the most profitable recipes already loaded.
 - **Settings**: five color themes, light or dark, and what the floor plans show.
 
@@ -17,7 +21,7 @@ Your build progress and settings are saved in your browser only.
 
 ## How far to trust it
 
-A script checks every setup at every step. All pieces fit the room, a worker can reach each one through a gap at least two tiles wide, doors and stairs stay clear, lockers stand against a wall, and nobody has more stations or routes than the game allows. The layouts have not been built in the game yet.
+A script checks every setup at every step. All pieces fit the room, a worker can reach each one through a gap at least two tiles wide, doors and stairs stay clear, lockers stand against a wall, and nobody has more stations or routes than the game allows. It also checks that everything a room uses has a place on a shelf and that the daily amounts add up. It can't test the game itself, so [open an issue](https://github.com/whimsyman/scl/issues) if something doesn't work in yours.
 
 Output and profit are estimates for version 0.4.9. Where sources disagreed on a speed, the slower number is used. Saves with randomized mixing give different effects.
 
@@ -27,7 +31,8 @@ Output and profit are estimates for version 0.4.9. Where sources disagreed on a 
 | --- | --- |
 | `index.html`, `styles.css`, `app.js` | The page. No build step or packages |
 | `lib/properties.js` | Tile maps, prices and worker limits |
-| `lib/game.js` | Station sizes, prices, unlock ranks and worker rules |
+| `lib/game.js` | Station sizes, supplies, shops, prices, unlock ranks and worker rules |
+| `lib/shelves.js` | Works out what goes on every shelf and what to buy |
 | `lib/mix.js` | Mixing rules |
 | `lib/floorplan.js` | Draws the plans as SVG |
 | `data/setups.js` | The finished setups. Made by `tools/build.mjs` |

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { SETUPS } from "../data/setups.js";
 import { rankValue } from "../lib/game.js";
+import { shopping } from "../lib/shelves.js";
 import { ROUNDS, lock, unlock } from "../tools/lock.mjs";
 
 const file = (p) => new URL("../" + p, import.meta.url), read = (p) => fs.readFileSync(file(p), "utf8");
@@ -49,6 +50,6 @@ test("every shopping line has an item for the admin page", { skip: !list }, () =
   for (const s of SETUPS) for (let step = 1; step <= s.steps.length; step++) {
     Object.assign(app.st, { id: s.id, step });
     for (const r of app.gearList(s, s.items.filter((i) => i.step <= step))) assert.ok(names.has(r.n), `${r.n} in ${s.id}`);
-    for (const [n] of app.supplyNeeds(s, s.steps[step - 1])) assert.ok(names.has(n) || n.startsWith("Plain weed"), `${n} in ${s.id}`);
+    for (const o of shopping(s, step)) assert.ok(names.has(o.name === "Plain weed" ? "OG Kush" : o.name), `${o.name} in ${s.id}`);
   }
 });

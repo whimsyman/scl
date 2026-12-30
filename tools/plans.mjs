@@ -180,9 +180,9 @@ export function plan(id, split) {
 function stash(id, property, config) {
   const items = [
     { k: "bed", t: "sleep", name: "Bed", short: "Bed", note: "Sleep here to end the day and save." },
-    { k: "s1", t: "closet", name: "Finished product", short: "Finished", note: "Bricks for your dealers and jars for your own customers." },
-    { k: "s2", t: "closet", name: "Mixing ingredients", short: "Ingredients", note: "Bulk ingredients for the mix lines in your other properties." },
-    { k: "s3", t: "closet", name: "Growing supplies", short: "Growing", note: "Seeds, soil, fertilizer and mushroom supplies." },
+    { k: "s1", t: "closet", name: "Finished product", short: "Finished", note: "Bricks for your dealers and jars for your own customers.", keep: { Bricks: 12, "Filled jars": 8 } },
+    { k: "s2", t: "closet", name: "Mixing ingredients", short: "Ingredients", note: "Bulk ingredients for the mix lines in your other properties.", keep: { Cuke: 4, Banana: 3, Paracetamol: 2, Gasoline: 2, "Mega Bean": 2, Battery: 2, "Horse Semen": 2, "Motor Oil": 2, Viagor: 1 } },
+    { k: "s3", t: "closet", name: "Growing supplies", short: "Growing", note: "Seeds, soil, fertilizer and mushroom supplies.", keep: { "Coca Seed": 4, "Granddaddy Purple Seed": 3, "Extra Long-Life Soil": 3, Fertilizer: 4, "Mushroom Substrate": 2, "Spore Syringe": 2, "Grain Bag": 2 } },
     { k: "pack", t: "pack", name: "Packaging Station", short: "Packaging", note: "Fill jars by hand here. It also splits bricks back into loose product." },
     { k: "press", t: "press", name: "Brick Press", short: "Press", note: "Turns 20 loose units into one brick, with no jars to buy. Dealers take bricks as they are." },
   ].map((i) => ({ step: 1, ...i }));

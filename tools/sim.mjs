@@ -37,7 +37,7 @@ export function distances(property, items) {
   return (a, b) => { const d = from(a); let best = 1e9; for (const [x, y] of stands(here.find((i) => i.k === b), W, H)) if (d[y * W + x] >= 0) best = Math.min(best, d[y * W + x]); return best; };
 }
 
-// Returns units a day at build step s (0-based), each worker's load and what holds the line back.
+// Returns units a day at build step s (0-based), each worker's load, what holds the line back and how much each cauldron could make.
 // far: walking distances from distances(), when they are already known.
 export function simulate(plan, items, s, far) {
   const { product, property } = plan, last = s + 1, here = items.filter((i) => i.step <= last), by = Object.fromEntries(here.map((i) => [i.k, i]));
@@ -70,12 +70,13 @@ export function simulate(plan, items, s, far) {
   }
   if (dryers.length) { const f = share(dryers, dried); for (const d of dryers) add(d.k, ((f(d) * perCoke) / 20) * (20.5 + trip(d.k, to(d)))); }
   const spawns = type("spawn"); for (const i of spawns) add(i.k, (1 / 16 / spawns.length) * (10 + trip(i.k, to(i)) / 5));
-  const chems = type("chem"), ovens = type("oven"), kettles = type("cauldron");
+  const chems = type("chem"), ovens = type("oven"), kettles = type("cauldron"), leaves = {};
   if (chems.length) { caps.push(["Chemistry Stations", chems.length * 30]); for (const c of chems) add(c.k, (1 / chems.length / 10) * (21.5 + trip(c.k, to(c)))); }
   if (kettles.length) {
     const feed = {}, src = (dryers.length ? dryers : plants).filter((i) => by[to(i)]?.t === "cauldron"), amount = dryers.length ? dried : grown;
     for (const i of src) feed[to(i)] = (feed[to(i)] || 0) + amount[i.k] / 2;
-    caps.push(["Cauldrons", src.length ? kettles.reduce((a, k) => a + Math.min(40, feed[k.k] || 0), 0) : kettles.length * 40]);
+    for (const k of kettles) leaves[k.k] = src.length ? Math.min(40, feed[k.k] || 0) : 40;
+    caps.push(["Cauldrons", kettles.reduce((a, k) => a + leaves[k.k], 0)]);
     for (const c of kettles) add(c.k, (1 / kettles.length / 10) * (15 + trip(c.k, to(c)))); }
   if (ovens.length) { caps.push(["Lab Ovens", ovens.length * 40]); for (const c of ovens) add(c.k, (1 / ovens.length / 10) * (20.1 + trip(c.k, to(c)))); }
   for (const m of type("mixer")) { caps.push(["Mixing", 480]); add(m.k, (1 / 20) * (21 + trip(m.k, to(m)))); }
@@ -87,9 +88,9 @@ export function simulate(plan, items, s, far) {
     load[w.id] += b.t === "chem" ? (0.3 / 10 / same) * t : b.t === "cauldron" ? (((2 / 20) + 1 / 100) / same) * t : b.t === "spawn" ? (2 / 16 / 4 / same) * t : r.from === "jars" ? (end === "pack" ? t / 100 : 0) : t / 20;
   }
   for (const w of crew) if (load[w.id] > 0) caps.push([w.id, Math.max(0, SHIFT - fixed[w.id]) / load[w.id]]);
-  if (!caps.length) return { units: 0, limit: "", usage: {}, crew, caps: {}, temps: {} };
+  if (!caps.length) return { units: 0, limit: "", usage: {}, crew, caps: {}, temps: {}, leaves };
   const [limit, out] = caps.reduce((a, b) => (b[1] < a[1] ? b : a), ["", 1e9]);
   const units = Math.floor(out * 0.95);
   const usage = Object.fromEntries(crew.map((w) => [w.id, Math.round(((load[w.id] * units + fixed[w.id]) / SHIFT) * 100)]));
-  return { units, limit, usage, crew, caps: Object.fromEntries(caps.map(([a, b]) => [a, Math.round(b)])), temps: Object.fromEntries([...plants, ...dryers].map((i) => [i.k, Math.round(i.temp)])) };
+  return { units, limit, usage, crew, caps: Object.fromEntries(caps.map(([a, b]) => [a, Math.round(b)])), temps: Object.fromEntries([...plants, ...dryers].map((i) => [i.k, Math.round(i.temp)])), leaves };
 }

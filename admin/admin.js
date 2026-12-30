@@ -1,6 +1,8 @@
 // The signed-in version of the site: every setup plus its console commands.
 // vault.json is encrypted. Without the password there is nothing here to read.
-import { start, $, esc, st, say, setup, crew, stepOf, stepName, gearList, supplyNeeds, drawSide } from "../app.js";
+import { start, $, esc, st, say, setup, crew, stepName, gearList, slotName, drawSide } from "../app.js";
+import { shelves, byHand, sold } from "../lib/shelves.js";
+import { ROLES } from "../lib/game.js";
 
 const main = $("#main"), KEY = "scl-admin-key";
 const from64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), to64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -45,19 +47,26 @@ function enter() {
 }
 
 /* ---------- commands for one setup ---------- */
-const run = { at: 0, days: 1, only: false, key: "" };
+const run = { at: 0, days: 0, only: false, key: "" }; // 0 days means full shelves
 const line = (kind, values) => D.lines[kind].replace(/\{(\w+)\}/g, (_, k) => values[k]);
-const lots = (name, n) => { // one line never holds more than 8 full stacks, which is all your inventory fits
-  const plain = name.startsWith("Plain weed"), item = ids[plain ? "OG Kush" : name], what = plain ? "Plain weed to mix" : name, most = (stacks[item] || 10) * 8, full = Math.floor(n / most), rest = n % most;
+const lots = (name, n, what = name) => { // one line never holds more than 8 full stacks, which is all your inventory fits
+  const item = ids[name === "Plain weed" ? "OG Kush" : name], most = (stacks[item] || 10) * 8, full = Math.floor(n / most), rest = n % most;
   return item ? [full && [line("item", { item, n: most }), full > 1 ? `${what}, run it ${full} times` : what], rest && [line("item", { item, n: rest }), what]].filter(Boolean) : [];
 };
+// What to put on each shelf, one line per item. With only set, what the step before already put there is left out.
+function supplyLines(s, only) {
+  const rows = (step) => [...shelves(s, step), ...byHand(s, step)].flatMap((x) => x.rows.filter((r) => r.mine && (x.holds === "stash" ? sold(r.name) : r.day)).map((r) => ({ x, r, key: `${x.k} ${r.name}`, n: x.holds === "stash" || !run.days ? r.full : Math.min(r.full, Math.ceil(r.day * run.days)) })));
+  const had = only ? Object.fromEntries(rows(st.step - 1).map((y) => [y.key, y.n])) : {}, list = rows(st.step).map((y) => ({ ...y, n: y.n - (had[y.key] || 0) })).filter((y) => y.n > 0), fuel = list.filter((y) => !y.x.n);
+  const out = list.filter((y) => y.x.n).flatMap(({ x, r, n }) => lots(r.name, n, `Shelf ${x.n}, ${slotName(r)}: ${r.name}`));
+  return fuel.length ? [...out, ...lots("Gasoline", fuel.reduce((a, y) => a + y.n, 0), `${fuel.length > 1 ? `Split between ${fuel.length} cauldrons` : "In the cauldron"}: Gasoline`)] : out;
+}
 export function sections(s) {
-  const only = run.only && st.step > 1, items = s.items.filter((i) => (only ? i.step === st.step : i.step <= st.step)), team = crew(s).filter((w) => !only || w.step === st.step), site = D.sites[s.property], q = stepOf(s), out = [];
+  const only = run.only && st.step > 1, items = s.items.filter((i) => (only ? i.step === st.step : i.step <= st.step)), team = crew(s).filter((w) => !only || w.step === st.step), site = D.sites[s.property], wages = team.reduce((a, w) => a + ROLES[w.role].pay, 0), out = [];
   if (!only) out.push(["Property", "", [[line("own", { site }), "Yours for free"]]]);
   if (team.length) out.push(["Workers", "Run each line once. There's no hiring fee.", team.map((w) => { const same = team.filter((x) => x.role === w.role); return [line("hire", { role: w.role, site }), `${w.role[0].toUpperCase() + w.role.slice(1)}${same.length > 1 ? ` ${same.indexOf(w) + 1} of ${same.length}` : ""}`]; })]);
   const gear = gearList(s, items).flatMap((r) => lots(r.n, r.q)); if (gear.length) out.push(["Gear", "Place each lot before you copy the next, so your inventory doesn't fill up.", gear]);
-  const needs = supplyNeeds(s, q).flatMap(([n, a]) => lots(n, a * run.days)); if (needs.length) out.push(["Supplies", "Put each lot in its storage before you run the next line.", needs]);
-  if (q.wages) out.push(["Pay", "Split it between the lockers.", [[line("cash", { n: q.wages * 7 }), "A week of wages"]]]);
+  const needs = supplyLines(s, only); if (needs.length) out.push(["Supplies", "Shelf numbers match the plan. Put each lot away before you run the next line.", needs]);
+  if (wages) out.push(["Pay", "Split it between the lockers.", [[line("cash", { n: wages * 7 }), "A week of wages"]]]);
   return out;
 }
 function commandsTab(s) {
@@ -65,7 +74,7 @@ function commandsTab(s) {
   const all = sections(s), flat = all.flatMap((x) => x[2]), now = flat[run.at]; let n = -1;
   return `<div class="card stack next"><div><p class="small soft">${now ? `Command ${run.at + 1} of ${flat.length}: ${esc(now[1])}` : "That was the last one"}</p>${now ? `<code>${esc(now[0])}</code>` : ""}</div><div class="row">${now ? `<button type="button" class="solid" data-next>Copy and go to next</button>` : ""}${run.at ? '<button type="button" class="quiet" data-restart>Start over</button>' : ""}</div></div>
 ${st.step > 1 ? `<label class="check"><input type="checkbox" data-only${run.only ? " checked" : ""}> Only what the ${stepName(s, st.step - 1)} step adds</label>` : ""}
-${all.map(([title, note, list]) => `<div class="card"><div class="days"><h2>${title}</h2>${title === "Supplies" ? `<label class="small">For <select data-days>${[1, 2, 3, 7].map((d) => `<option value="${d}"${d === run.days ? " selected" : ""}>${d === 1 ? "1 day" : d + " days"}</option>`).join("")}</select></label>` : ""}</div>${note ? `<p class="small soft">${note}</p>` : ""}<ul class="cmds">${list.map(([c, what]) => { n++; return `<li class="${n < run.at ? "ok" : ""}"><div><code>${esc(c)}</code><span>${esc(what)}</span></div><button type="button" class="quiet" data-line="${n}" aria-label="Copy ${esc(c)}">Copy</button></li>`; }).join("")}</ul></div>`).join("")}
+${all.map(([title, note, list]) => `<div class="card"><div class="days"><h2>${title}</h2>${title === "Supplies" && s.kind !== "stash" ? `<label class="small">Amount <select data-days>${[[0, "Full shelves"], [1, "Up to 1 day"], [2, "Up to 2 days"], [3, "Up to 3 days"]].map(([d, n]) => `<option value="${d}"${d === run.days ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}</div>${note ? `<p class="small soft">${note}</p>` : ""}<ul class="cmds">${list.map(([c, what]) => { n++; return `<li class="${n < run.at ? "ok" : ""}"><div><code>${esc(c)}</code><span>${esc(what)}</span></div><button type="button" class="quiet" data-line="${n}" aria-label="Copy ${esc(c)}">Copy</button></li>`; }).join("")}</ul></div>`).join("")}
 <p class="small soft">Turn the console on for each save: press Escape, then switch on Console at the top of the Game page. Use a copy of your save if you want to keep your real one clean. More commands are on the <a href="#console">Console page</a>.</p>`;
 }
 
@@ -127,7 +136,10 @@ function typed(e) {
   if (t.id === "find") { search = t.value; filter(); }
   else if (card) { const c = cards().find((x) => x.word === card.dataset.word), b = build(c, [...card.querySelectorAll("[data-f]")].map((x) => x.value)); $("code", card).textContent = b.text || b.problem; $("[data-copy]", card).disabled = !b.text; }
   else if (e.type === "change" && "only" in t.dataset) { run.only = t.checked; run.at = 0; drawSide(); $("[data-only]")?.focus({ preventScroll: true }); }
-  else if (e.type === "change" && "days" in t.dataset) { run.days = +t.value; drawSide(); $("[data-days]")?.focus({ preventScroll: true }); }
+  else if (e.type === "change" && "days" in t.dataset) { // only the supplies change, so everything before them stays done
+    const all = sections(setup()), before = all.slice(0, all.findIndex((x) => x[0] === "Supplies")).flatMap((x) => x[2]).length;
+    run.days = +t.value; run.at = Math.min(run.at, before); drawSide(); $("[data-days]")?.focus({ preventScroll: true });
+  }
 }
 
 if (!globalThis.crypto?.subtle) main.innerHTML = '<p class="page">Signing in needs a secure connection. Open this page with https.</p>';

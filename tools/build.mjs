@@ -3,25 +3,20 @@ import fs from "node:fs";
 import { IDS, RECIPES } from "./plans.mjs";
 import { room, active } from "./room.mjs";
 import { checkFloor, checkStaff, looseLockers } from "./check.mjs";
-import { ITEMS, ROLES } from "../lib/game.js";
-import { mix } from "../lib/mix.js";
+import { ITEMS, ROLES, SUPPLIES, JAR, GOODS, buyable } from "../lib/game.js";
+import { mix, INGREDIENTS } from "../lib/mix.js";
 
-// Supplies per finished unit. Prices from the builder data and the wiki.
-export const SUPPLIES = {
-  weed: { per: 12, use: { "Granddaddy Purple Seed": [1, 45], "Extra Long-Life Soil": [1 / 3, 60], Fertilizer: [1, 30] } },
-  shroom: { per: 16, use: { "Spore Syringe": [1, 120], "Grain Bag": [1, 20], "Mushroom Substrate": [1, 60], Fertilizer: [1, 30] } },
-  meth: { per: 10, use: { Acid: [1, 40], Phosphorus: [1, 40], Pseudo: [1, 80] } },
-  coke: { per: 6, use: { "Coca Seed": [1, 150], "Extra Long-Life Soil": [1 / 3, 60], Fertilizer: [1, 30], Gasoline: [0.6, 5] } },
-};
-export const JAR = { size: 5, price: 3 };
+const cost = (name) => (GOODS[name] || INGREDIENTS[name]).price;
 const LIGHTS = 240; // a suspension rack and a full spectrum light over every pot
 const SLOW = { b: "Botanists", c: "Chemists", h: "Handlers" };
+// How much each cauldron makes next to the others, only kept when it isn't the same for all of them.
+const uneven = (o) => { const v = Object.entries(o).map(([k, n]) => [k, +n.toFixed(1)]); return v.some((x) => x[1] !== v[0][1]) ? Object.fromEntries(v) : undefined; };
 
 const out = [];
 for (const id of IDS) {
   const { p, items, days } = room(id);
   // The mix line gets its product from your other rooms, so plain weed counts as a cost at its own price.
-  const sup = SUPPLIES[p.product], grown = p.kind === "line" ? mix(p.product, []).price : Object.values(sup.use).reduce((a, [n, c]) => a + n * c, 0) / sup.per;
+  const sup = SUPPLIES[p.product], grown = (rank) => (p.kind === "line" ? mix(p.product, []).price : Object.entries(sup.use).reduce((a, [name, n]) => a + n * cost(buyable(name, rank)), 0) / sup.per);
   const steps = p.steps.map((_, s) => {
     const here = items.filter((i) => i.step <= s + 1), on = (k) => here.some((i) => i.k === k), crew = p.workers.filter((w) => w.step <= s + 1);
     const errors = [...checkFloor(p.property, here), ...looseLockers(p.property, here), ...checkStaff(p.property, here, crew.map((w) => ({ ...w, stations: w.stations.filter(on), routes: active(w, s + 1) })))];
@@ -29,17 +24,17 @@ for (const id of IDS) {
     const r = days[s], m = mix(p.product, p.recipes[s]), brick = here.some((i) => i.to?.[s] === "press");
     const wages = crew.reduce((a, w) => a + ROLES[w.role].pay, 0), hire = crew.reduce((a, w, i) => a + ROLES[w.role].fee + 100 * i, 0);
     const gear = here.reduce((a, i) => a + ITEMS[i.t].price + (["pot", "air"].includes(i.t) ? LIGHTS : 0), 0);
-    return { rank: p.ranks[s], recipe: p.recipes[s], units: r.units, price: m.price, wages, hire, gear, brick: brick || undefined, supplies: Math.round(r.units * (grown + m.cost + (brick ? 0 : JAR.price / JAR.size))), sales: r.units * m.price, limit: SLOW[r.limit.replace(/\d$/, "")] || r.limit, busy: r.usage, temps: s === p.steps.length - 1 ? r.temps : undefined };
+    return { rank: p.ranks[s], recipe: p.recipes[s], units: r.units, price: m.price, wages, hire, gear, brick: brick || undefined, supplies: Math.round(r.units * (grown(p.ranks[s]) + m.cost + (brick ? 0 : cost("Jar") / JAR.size))), sales: r.units * m.price, limit: SLOW[r.limit.replace(/\d$/, "")] || r.limit, busy: r.usage, leaves: uneven(r.leaves), temps: s === p.steps.length - 1 ? r.temps : undefined };
   });
   const clean = (l) => (l && l.every((x) => x === l[0]) ? l[0] : l);
   out.push({
     id, property: p.property, product: p.product, kind: p.kind === p.product ? undefined : p.kind, hand: p.workers.length === 0, handPack: !!p.config.handPack, handCook: !!p.config.handCook, steps,
-    items: items.map((i) => ({ k: i.k, t: i.t, name: i.name, short: i.short, step: i.step, x: i.x, y: i.y, w: i.w, h: i.h, side: i.side, floor: i.floor || undefined, to: clean(i.to), ing: i.ing && clean(i.ing), holds: i.holds, owner: i.owner, note: i.note })),
+    items: items.map((i) => ({ k: i.k, t: i.t, name: i.name, short: i.short, step: i.step, x: i.x, y: i.y, w: i.w, h: i.h, side: i.side, floor: i.floor || undefined, to: clean(i.to), ing: i.ing && clean(i.ing), holds: i.holds, keep: i.keep, owner: i.owner, note: i.note })),
     workers: p.workers.map((w) => ({ id: w.id, role: w.role, step: w.step, stations: w.stations, supplies: w.supplies, routes: w.routes })),
   });
 }
 const js = "// Made by tools/build.mjs. Change tools/plans.mjs or tools/layouts.mjs and run it again instead of editing this file.\n" +
-  "export const SUPPLIES = " + JSON.stringify(SUPPLIES) + ";\nexport const JAR = " + JSON.stringify(JAR) + ";\nexport const BEST = " + JSON.stringify(RECIPES) + ";\n" +
+  "export const BEST = " + JSON.stringify(RECIPES) + ";\n" +
   "export const SETUPS = [\n" + out.map((s) => JSON.stringify(s)).join(",\n") + "\n];\n";
 fs.writeFileSync(new URL("../data/setups.js", import.meta.url), js);
 for (const s of out) console.log(s.id.padEnd(24), s.steps.map((q) => `${q.units}/day $${q.price} net $${q.sales - q.supplies - q.wages} (${q.limit})`).join(" > "));
